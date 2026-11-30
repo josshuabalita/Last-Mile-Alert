@@ -6,19 +6,35 @@ import { AlertStore } from './alert-store';
 @Injectable()
 export class InMemoryAlertStore extends AlertStore {
   private readonly alerts = new Map<string, Alert>();
+  private readonly seen = new Set<string>();
 
-  async save(alert: Alert): Promise<void> {
+  async addIfNew(alert: Alert): Promise<boolean> {
+    // No await between the check and the save, so feeds cannot collide.
+    if (this.seen.has(alert.externalId)) return false;
+    this.seen.add(alert.externalId);
     this.alerts.set(alert.id, alert);
+    return true;
   }
 
-  async has(source: string, externalId: string): Promise<boolean> {
-    return [...this.alerts.values()].some(
-      (alert) => alert.source === source && alert.externalId === externalId,
-    );
+  async update(alert: Alert): Promise<void> {
+    if (this.alerts.has(alert.id)) {
+      this.alerts.set(alert.id, alert);
+    }
+  }
+
+  async remove(externalIds: string[]): Promise<void> {
+    externalIds.forEach((externalId) => this.seen.add(externalId));
+    for (const alert of this.alerts.values()) {
+      if (externalIds.includes(alert.externalId)) {
+        this.alerts.delete(alert.id);
+      }
+    }
   }
 
   async findLatest(limit: number): Promise<Alert[]> {
+    const now = Date.now();
     return [...this.alerts.values()]
+      .filter((alert) => !alert.expiresAt || alert.expiresAt.getTime() > now)
       .sort((a, b) => b.issuedAt.getTime() - a.issuedAt.getTime())
       .slice(0, limit);
   }

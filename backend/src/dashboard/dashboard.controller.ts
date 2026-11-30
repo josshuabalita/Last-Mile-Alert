@@ -18,6 +18,8 @@ import { parseContact, parsePreference } from '../users/user-input';
 import { UserStore } from '../users/user-store';
 
 const LATEST_LIMIT = 50;
+/** Searched for a user's alerts, before limiting the result. */
+const SEARCH_LIMIT = 1000;
 
 @Controller()
 export class DashboardController {
@@ -73,10 +75,10 @@ export class DashboardController {
   @Get('users/:id/alerts')
   async getRelevantAlerts(@Param('id') id: string): Promise<Alert[]> {
     const { preference } = await this.findUser(id);
-    const latest = await this.alerts.findLatest(LATEST_LIMIT);
-    return latest.filter((alert) =>
-      this.relevanceFilter.isRelevant(alert, preference),
-    );
+    const stored = await this.alerts.findLatest(SEARCH_LIMIT);
+    return stored
+      .filter((alert) => this.relevanceFilter.isRelevant(alert, preference))
+      .slice(0, LATEST_LIMIT);
   }
 
   @Get('users/:id/deliveries')

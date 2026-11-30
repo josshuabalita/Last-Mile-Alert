@@ -11,16 +11,23 @@ import { RelevanceFilter } from '../relevance/relevance-filter.service';
 import { QualityChecker } from '../quality/quality-checker.service';
 import { SOURCE_ADAPTERS } from '../sources/source-adapter';
 import type { RawAlert, SourceAdapter } from '../sources/source-adapter';
-import type { Alert } from './alert';
+import type { Alert, Severity } from './alert';
 import { AlertStore } from './alert-store';
 
 const POLL_INTERVAL_MS = 60_000;
+const URGENCY: Severity[] = [
+  'Extreme',
+  'Severe',
+  'Moderate',
+  'Minor',
+  'Unknown',
+];
 
 @Injectable()
 export class Normalizer implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(Normalizer.name);
   private timer?: NodeJS.Timeout;
-  private running?: Promise<void>;
+  private readonly running = new Map<SourceAdapter, Promise<void>>();
 
   constructor(
     @Inject(SOURCE_ADAPTERS) private readonly adapters: SourceAdapter[],
@@ -40,14 +47,20 @@ export class Normalizer implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   /** Fetches all sources and saves new alerts. */
-  ingest(): Promise<void> {
-    // Reuse a run in progress so an alert is not saved twice.
-    this.running ??= Promise.all(
-      this.adapters.map((adapter) => this.ingestFrom(adapter)),
-    )
-      .then(() => undefined)
-      .finally(() => (this.running = undefined));
-    return this.running;
+  async ingest(): Promise<void> {
+    await Promise.all(
+      this.adapters.map((adapter) => {
+        // A slow source does not hold back the others.
+        let run = this.running.get(adapter);
+        if (!run) {
+          run = this.ingestFrom(adapter).finally(() =>
+            this.running.delete(adapter),
+          );
+          this.running.set(adapter, run);
+        }
+        return run;
+      }),
+    );
   }
 
   normalize(raw: RawAlert): Alert {
@@ -55,18 +68,16 @@ export class Normalizer implements OnApplicationBootstrap, OnModuleDestroy {
     if (!raw.externalId || Number.isNaN(issuedAt.getTime())) {
       throw new Error(`Invalid alert from ${raw.source}`);
     }
+    const { replaces: _, cancelled: __, expiresAt, ...fields } = raw;
     return {
-      ...raw,
+      ...fields,
       id: randomUUID(),
       hazard: raw.hazard.trim(),
       message: raw.message.trim(),
       guidance: raw.guidance.trim(),
       issuedAt,
+      expiresAt: expiresAt ? new Date(expiresAt) : undefined,
     };
-  }
-
-  isDuplicate(alert: Alert): Promise<boolean> {
-    return this.store.has(alert.source, alert.externalId);
   }
 
   /** A failing source is logged and does not stop the others. */
@@ -77,11 +88,17 @@ export class Normalizer implements OnApplicationBootstrap, OnModuleDestroy {
         const alert = await this.saveIfNew(raw);
         if (alert) added.push(alert);
       }
+      // The most severe alerts are checked and sent first.
+      added.sort(
+        (a, b) => URGENCY.indexOf(a.severity) - URGENCY.indexOf(b.severity),
+      );
       // Checked after saving, so a slow check does not hide alerts.
       for (const alert of added) {
+        // It may have been replaced while waiting.
+        if (!(await this.store.findById(alert.id))) continue;
         const qualityReport = await this.qualityChecker.check(alert);
         const checked = { ...alert, qualityReport };
-        await this.store.save(checked);
+        await this.store.update(checked);
         await this.dispatch(checked);
       }
     } catch (error) {
@@ -103,7 +120,7 @@ export class Normalizer implements OnApplicationBootstrap, OnModuleDestroy {
     }
   }
 
-  /** Returns the alert if it was new and valid. */
+  /** Returns the alert if it was new, valid and still active. */
   private async saveIfNew(raw: RawAlert): Promise<Alert | undefined> {
     let alert: Alert;
     try {
@@ -112,8 +129,13 @@ export class Normalizer implements OnApplicationBootstrap, OnModuleDestroy {
       this.logger.warn(String(error));
       return undefined;
     }
-    if (await this.isDuplicate(alert)) return undefined;
-    await this.store.save(alert);
-    return alert;
+    if (raw.replaces?.length) {
+      await this.store.remove(raw.replaces);
+    }
+    if (raw.cancelled) {
+      await this.store.remove([raw.externalId]);
+      return undefined;
+    }
+    return (await this.store.addIfNew(alert)) ? alert : undefined;
   }
 }

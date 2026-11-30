@@ -15,5 +15,6 @@ export interface Alert {
   message: string;
   guidance: string;
   issuedAt: Date;
+  expiresAt?: Date;
   qualityReport?: QualityReport;
 }
