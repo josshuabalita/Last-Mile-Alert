@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { Database } from '../database/database';
+import { DATABASE, DatabaseModule } from '../database/database.module';
 import { DELIVERY_CHANNELS } from './channels/delivery-channel';
 import { EmailChannel } from './channels/email.channel';
 import { FakeSmsChannel } from './channels/fake-sms.channel';
@@ -8,11 +10,13 @@ import { DeliveryLog } from './delivery-log';
 import { DELIVERY_OPTIONS, DeliveryOptions } from './delivery-options';
 import { DeliveryService } from './delivery.service';
 import { InMemoryDeliveryLog } from './in-memory-delivery-log';
+import { PostgresDeliveryLog } from './postgres-delivery-log';
 import { BullDeliveryQueue } from './queue/bull-delivery-queue';
 import { DeliveryQueue } from './queue/delivery-queue';
 import { InMemoryDeliveryQueue } from './queue/in-memory-delivery-queue';
 
 @Module({
+  imports: [DatabaseModule],
   providers: [
     WebPushChannel,
     EmailChannel,
@@ -39,7 +43,14 @@ import { InMemoryDeliveryQueue } from './queue/in-memory-delivery-queue';
       },
       inject: [ConfigService, DELIVERY_OPTIONS],
     },
-    { provide: DeliveryLog, useClass: InMemoryDeliveryLog },
+    {
+      provide: DeliveryLog,
+      useFactory: (database: Database | null) =>
+        database
+          ? new PostgresDeliveryLog(database)
+          : new InMemoryDeliveryLog(),
+      inject: [DATABASE],
+    },
     DeliveryService,
   ],
   exports: [DeliveryService, DeliveryLog],
