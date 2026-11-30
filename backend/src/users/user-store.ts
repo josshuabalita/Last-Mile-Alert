@@ -1,6 +1,6 @@
 import type { User } from './user';
 
-/** User storage. PostgreSQL can replace the in-memory version later. */
+/** User storage, in PostgreSQL or memory. */
 export abstract class UserStore {
   abstract save(user: User): Promise<void>;
   abstract findById(id: string): Promise<User | undefined>;
