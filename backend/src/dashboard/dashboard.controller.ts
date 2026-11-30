@@ -10,6 +10,8 @@ import {
 import { randomUUID } from 'node:crypto';
 import type { Alert } from '../alerts/alert';
 import { AlertStore } from '../alerts/alert-store';
+import type { DeliveryAttempt } from '../delivery/delivery-attempt';
+import { DeliveryLog } from '../delivery/delivery-log';
 import { RelevanceFilter } from '../relevance/relevance-filter.service';
 import type { Preference, User } from '../users/user';
 import { parseContact, parsePreference } from '../users/user-input';
@@ -23,6 +25,7 @@ export class DashboardController {
     private readonly alerts: AlertStore,
     private readonly users: UserStore,
     private readonly relevanceFilter: RelevanceFilter,
+    private readonly deliveries: DeliveryLog,
   ) {}
 
   @Get('alerts')
@@ -74,6 +77,12 @@ export class DashboardController {
     return latest.filter((alert) =>
       this.relevanceFilter.isRelevant(alert, preference),
     );
+  }
+
+  @Get('users/:id/deliveries')
+  async getDeliveries(@Param('id') id: string): Promise<DeliveryAttempt[]> {
+    await this.findUser(id);
+    return this.deliveries.findByUser(id);
   }
 
   private async findUser(id: string): Promise<User> {
