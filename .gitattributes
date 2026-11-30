@@ -1,0 +1,6 @@
+# Use the same line endings on every computer
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.pdf binary
+*.docx binary
