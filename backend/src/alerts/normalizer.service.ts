@@ -15,6 +15,8 @@ import type { Alert, Severity } from './alert';
 import { AlertStore } from './alert-store';
 
 const POLL_INTERVAL_MS = 60_000;
+/** Searched at startup for unfinished alerts. */
+const RESUME_LIMIT = 1000;
 const URGENCY: Severity[] = [
   'Extreme',
   'Severe',
@@ -38,12 +40,20 @@ export class Normalizer implements OnApplicationBootstrap, OnModuleDestroy {
   ) {}
 
   onApplicationBootstrap() {
-    void this.ingest();
+    void this.start();
     this.timer = setInterval(() => void this.ingest(), POLL_INTERVAL_MS);
   }
 
   onModuleDestroy() {
     clearInterval(this.timer);
+  }
+
+  /** Finishes alerts left by the last run while fetching new ones. */
+  async start(): Promise<void> {
+    // Read before fetching, so no alert is handled twice.
+    const unfinished = await this.findUnchecked();
+    void this.ingest();
+    await this.checkAndSend(unfinished);
   }
 
   /** Fetches all sources and saves new alerts. */
@@ -82,27 +92,47 @@ export class Normalizer implements OnApplicationBootstrap, OnModuleDestroy {
 
   /** A failing source is logged and does not stop the others. */
   private async ingestFrom(adapter: SourceAdapter): Promise<void> {
+    const added: Alert[] = [];
     try {
-      const added: Alert[] = [];
       for (const raw of await adapter.fetch()) {
         const alert = await this.saveIfNew(raw);
         if (alert) added.push(alert);
       }
-      // The most severe alerts are checked and sent first.
-      added.sort(
-        (a, b) => URGENCY.indexOf(a.severity) - URGENCY.indexOf(b.severity),
-      );
-      // Checked after saving, so a slow check does not hide alerts.
-      for (const alert of added) {
+    } catch (error) {
+      this.logger.warn(`${adapter.name} failed: ${String(error)}`);
+    }
+    // Alerts saved before a failure are still sent.
+    await this.checkAndSend(added);
+  }
+
+  private async checkAndSend(alerts: Alert[]): Promise<void> {
+    // The most severe alerts are checked and sent first.
+    const urgent = [...alerts].sort(
+      (a, b) => URGENCY.indexOf(a.severity) - URGENCY.indexOf(b.severity),
+    );
+    // Checked after saving, so a slow check does not hide alerts.
+    for (const alert of urgent) {
+      try {
         // It may have been replaced while waiting.
         if (!(await this.store.findById(alert.id))) continue;
         const qualityReport = await this.qualityChecker.check(alert);
         const checked = { ...alert, qualityReport };
         await this.store.update(checked);
         await this.dispatch(checked);
+      } catch (error) {
+        this.logger.warn(`Alert ${alert.id} not processed: ${String(error)}`);
       }
+    }
+  }
+
+  /** Alerts saved but never checked or sent. */
+  private async findUnchecked(): Promise<Alert[]> {
+    try {
+      const alerts = await this.store.findLatest(RESUME_LIMIT);
+      return alerts.filter((alert) => !alert.qualityReport);
     } catch (error) {
-      this.logger.warn(`${adapter.name} failed: ${String(error)}`);
+      this.logger.warn(`Could not read stored alerts: ${String(error)}`);
+      return [];
     }
   }
 

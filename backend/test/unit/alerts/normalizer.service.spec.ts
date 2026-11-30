@@ -215,6 +215,55 @@ describe('Normalizer', () => {
     expect(fast).toHaveBeenCalledTimes(2);
   });
 
+  it('finishes alerts left unchecked by the last run', async () => {
+    const { store, checker, normalizer } = setUp();
+    await store.addIfNew(normalizer.normalize(raw));
+    const check = jest.spyOn(checker, 'check');
+
+    await normalizer.start();
+    await normalizer.start();
+
+    expect(check).toHaveBeenCalledTimes(1);
+    const [alert] = await store.findLatest(10);
+    expect(alert.qualityReport).toBeDefined();
+  });
+
+  it('still checks saved alerts when a later save fails', async () => {
+    const second = { ...raw, externalId: 'def' };
+    const { store, checker, normalizer } = setUp(source([raw, second]));
+    const save = store.addIfNew.bind(store);
+    jest
+      .spyOn(store, 'addIfNew')
+      .mockImplementationOnce(save)
+      .mockRejectedValueOnce(new Error('database down'));
+    const check = jest.spyOn(checker, 'check');
+
+    await normalizer.ingest();
+
+    expect(check).toHaveBeenCalledTimes(1);
+  });
+
+  it('processes the other alerts when one fails', async () => {
+    const second = { ...raw, externalId: 'def' };
+    const { store, deliver, users, normalizer } = setUp(source([raw, second]));
+    await users.save({
+      id: 'near',
+      preference: {
+        location: { type: 'Point', coordinates: [-118, 52.9] },
+        radiusKm: 10,
+        minSeverity: 'Minor',
+        alertTypes: [],
+      },
+    });
+    jest
+      .spyOn(store, 'update')
+      .mockRejectedValueOnce(new Error('database down'));
+
+    await normalizer.ingest();
+
+    expect(deliver).toHaveBeenCalledTimes(1);
+  });
+
   it('skips an invalid alert and saves the rest', async () => {
     const { store, normalizer } = setUp(
       source([{ ...raw, externalId: '' }, raw]),
