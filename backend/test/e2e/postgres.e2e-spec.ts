@@ -308,6 +308,29 @@ const user: User = {
       await request(server).get(`/users/${id}/preference`).expect(200);
       await request(server).get('/alerts/unknown').expect(404);
       await app.close();
+
+      // An update that says the same thing is saved but not sent.
+      const [first] = alerts.body as Alert[];
+      const update = {
+        ...first,
+        externalId: 'update-1',
+        issuedAt: first.issuedAt,
+        replaces: [first.externalId],
+      };
+      app = await start([
+        { name: 'Updates', fetch: () => Promise.resolve([update]) },
+      ]);
+      await app.get(Normalizer, { strict: false }).ingest();
+      await delay(100);
+      const updated = await request(app.getHttpServer()).get('/alerts');
+      expect((updated.body as Alert[]).map((a) => a.externalId)).toEqual([
+        'update-1',
+      ]);
+      const after = await request(app.getHttpServer()).get(
+        `/users/${id}/deliveries`,
+      );
+      expect(after.body).toHaveLength(1);
+      await app.close();
     });
   });
 });

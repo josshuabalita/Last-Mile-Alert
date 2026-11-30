@@ -143,6 +143,31 @@ describe('Normalizer', () => {
     expect(deliver).toHaveBeenCalledWith(
       expect.objectContaining({ externalId: 'abc' }),
       [near],
+      [],
+    );
+  });
+
+  it('hands the replaced alert to delivery with an update', async () => {
+    const feed: RawAlert[] = [raw];
+    const { users, deliver, normalizer } = setUp(source(feed));
+    await users.save({
+      id: 'near',
+      preference: {
+        location: { type: 'Point', coordinates: [-118, 52.9] },
+        radiusKm: 10,
+        minSeverity: 'Minor',
+        alertTypes: [],
+      },
+    });
+    await normalizer.ingest();
+
+    feed.splice(0, 1, { ...raw, externalId: 'new', replaces: ['abc'] });
+    await normalizer.ingest();
+
+    expect(deliver).toHaveBeenLastCalledWith(
+      expect.objectContaining({ externalId: 'new' }),
+      expect.anything(),
+      [expect.objectContaining({ externalId: 'abc' })],
     );
   });
 

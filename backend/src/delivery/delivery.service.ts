@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import CircuitBreaker from 'opossum';
 import type { Alert } from '../alerts/alert';
+import { isSameWarning } from '../alerts/same-warning';
 import type { User } from '../users/user';
 import { DELIVERY_CHANNELS, RecipientError } from './channels/delivery-channel';
 import type { ChannelName, DeliveryChannel } from './channels/delivery-channel';
@@ -44,11 +45,42 @@ export class DeliveryService implements OnModuleDestroy {
     this.breakers.forEach((breaker) => breaker.shutdown());
   }
 
-  /** Queues each user on their first usable channel. */
-  async deliver(alert: Alert, users: User[]): Promise<void> {
+  /**
+   * Queues each user on their first usable channel.
+   * Earlier versions of the alert are listed newest first.
+   */
+  async deliver(
+    alert: Alert,
+    users: User[],
+    earlier: Alert[] = [],
+  ): Promise<void> {
+    const waiting = await this.needing(alert, users, earlier);
     await Promise.all(
-      users.map((user) => this.queueNext({ alert, user }, this.channels)),
+      waiting.map((user) => this.queueNext({ alert, user }, this.channels)),
     );
+  }
+
+  /** Skips users whose last version of this warning said the same. */
+  private async needing(
+    alert: Alert,
+    users: User[],
+    earlier: Alert[],
+  ): Promise<User[]> {
+    if (earlier.length === 0) return users;
+    let sent: DeliveryAttempt[];
+    try {
+      sent = await this.log.findSent(earlier.map((old) => old.id));
+    } catch (error) {
+      // Sending twice is better than not at all.
+      this.logger.warn(`History not read: ${String(error)}`);
+      return users;
+    }
+    return users.filter((user) => {
+      const last = earlier.find((old) =>
+        sent.some((a) => a.alertId === old.id && a.userId === user.id),
+      );
+      return !last || !isSameWarning(last, alert);
+    });
   }
 
   /** One attempt. Throws if the queue should retry it. */

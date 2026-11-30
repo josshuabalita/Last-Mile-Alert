@@ -139,6 +139,55 @@ describe('DeliveryService', () => {
     expect(email.send).not.toHaveBeenCalled();
   });
 
+  const warning = (id: string, message: string) =>
+    ({ ...alert, id, message }) as Alert;
+
+  it('does not send an update that says nothing new', async () => {
+    const first = warning('a', 'Snow tonight');
+    const repeat = warning('b', 'Snow tonight');
+    const again = warning('c', 'Snow tonight');
+    create();
+
+    await service.deliver(first, [user]);
+    await service.deliver(repeat, [user], [first]);
+    await service.deliver(again, [user], [repeat, first]);
+
+    expect(push.send).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends an update when the warning changes, or changes back', async () => {
+    const first = warning('a', 'Leave within 5 hours');
+    const changed = warning('b', 'Leave now');
+    const back = warning('c', 'Leave within 5 hours');
+    create();
+
+    await service.deliver(first, [user]);
+    await service.deliver(changed, [user], [first]);
+    await service.deliver(back, [user], [changed, first]);
+
+    expect(push.send).toHaveBeenCalledTimes(3);
+  });
+
+  it('sends a repeat to a user who never got the first one', async () => {
+    const first = warning('a', 'Snow tonight');
+    const other = { id: 'user-2' } as User;
+    create();
+
+    await service.deliver(first, [user]);
+    push.send.mockClear();
+    await service.deliver(warning('b', 'Snow tonight'), [user, other], [first]);
+
+    expect(push.send.mock.calls).toHaveLength(1);
+  });
+
+  it('sends the update when history cannot be read', async () => {
+    jest.spyOn(log, 'findSent').mockRejectedValue(new Error('database down'));
+
+    await create().deliver(alert, [user], [alert]);
+
+    expect(push.send).toHaveBeenCalledTimes(1);
+  });
+
   it('moves on at once when contact details are refused', async () => {
     push.send.mockRejectedValue(new RecipientError('expired'));
 

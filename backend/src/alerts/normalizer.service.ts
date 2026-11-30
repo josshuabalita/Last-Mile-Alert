@@ -30,6 +30,8 @@ export class Normalizer implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(Normalizer.name);
   private timer?: NodeJS.Timeout;
   private readonly running = new Map<SourceAdapter, Promise<void>>();
+  /** For each new alert, the external IDs of the ones it replaces. */
+  private readonly replaced = new Map<string, string[]>();
 
   constructor(
     @Inject(SOURCE_ADAPTERS) private readonly adapters: SourceAdapter[],
@@ -121,6 +123,8 @@ export class Normalizer implements OnApplicationBootstrap, OnModuleDestroy {
         await this.dispatch(checked);
       } catch (error) {
         this.logger.warn(`Alert ${alert.id} not processed: ${String(error)}`);
+      } finally {
+        this.replaced.delete(alert.id);
       }
     }
   }
@@ -143,10 +147,23 @@ export class Normalizer implements OnApplicationBootstrap, OnModuleDestroy {
     try {
       const users = await this.relevanceFilter.matchUsers(alert);
       if (users.length === 0) return;
+      const earlier = await this.findEarlier(alert);
       // Not awaited, so retries do not delay the next alert.
-      this.delivery.deliver(alert, users).catch(logFailure);
+      this.delivery.deliver(alert, users, earlier).catch(logFailure);
     } catch (error) {
       logFailure(error);
+    }
+  }
+
+  /** Older versions of this alert. Without them, it is simply sent. */
+  private async findEarlier(alert: Alert): Promise<Alert[]> {
+    const ids = this.replaced.get(alert.id);
+    if (!ids) return [];
+    try {
+      return await this.store.findByExternalIds(ids);
+    } catch (error) {
+      this.logger.warn(`Could not read older alerts: ${String(error)}`);
+      return [];
     }
   }
 
@@ -166,6 +183,10 @@ export class Normalizer implements OnApplicationBootstrap, OnModuleDestroy {
       await this.store.remove([raw.externalId]);
       return undefined;
     }
-    return (await this.store.addIfNew(alert)) ? alert : undefined;
+    if (!(await this.store.addIfNew(alert))) return undefined;
+    if (raw.replaces?.length) {
+      this.replaced.set(alert.id, raw.replaces);
+    }
+    return alert;
   }
 }
