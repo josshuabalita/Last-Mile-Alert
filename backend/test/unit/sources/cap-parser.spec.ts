@@ -1,4 +1,9 @@
+import { distance } from '@turf/turf';
+import type { MultiPolygon } from 'geojson';
+import type { Alert } from '../../../src/alerts/alert';
+import { RelevanceFilter } from '../../../src/relevance/relevance-filter.service';
 import { parseCap } from '../../../src/sources/cap/cap-parser';
+import { InMemoryUserStore } from '../../../src/users/in-memory-user-store';
 import { capXml } from '../../fixtures/cap';
 
 const read = (change?: Record<string, string>) =>
@@ -65,11 +70,36 @@ describe('parseCap', () => {
     ]);
   });
 
-  it('keeps the centre of a circle', () => {
-    expect(read({ area: '<circle>52.9,-118.1 5.0</circle>' })?.area).toEqual({
+  it('turns a circle into a polygon with its radius', () => {
+    const area = read({ area: '<circle>52.9,-118.1 5.0</circle>' })!.area;
+
+    expect(area.type).toBe('MultiPolygon');
+    const [[ring]] = (area as MultiPolygon).coordinates;
+    for (const point of ring) {
+      expect(distance([-118.1, 52.9], point)).toBeCloseTo(5, 1);
+    }
+  });
+
+  it('keeps a circle without a radius as a point', () => {
+    expect(read({ area: '<circle>52.9,-118.1 0</circle>' })?.area).toEqual({
       type: 'GeometryCollection',
       geometries: [{ type: 'Point', coordinates: [-118.1, 52.9] }],
     });
+  });
+
+  it('matches a user inside a large circle, far from its centre', () => {
+    const alert = read({ area: '<circle>52.9,-118.1 200</circle>' })!;
+    const filter = new RelevanceFilter(new InMemoryUserStore());
+    const at = (latitude: number) =>
+      filter.isRelevant(alert as unknown as Alert, {
+        location: { type: 'Point', coordinates: [-118.1, latitude] },
+        radiusKm: 10,
+        minSeverity: 'Minor',
+        alertTypes: [],
+      });
+
+    expect(at(54.4)).toBe(true); // 167 km from the centre
+    expect(at(55.4)).toBe(false); // 278 km
   });
 
   it('leaves the area empty when it cannot be read', () => {

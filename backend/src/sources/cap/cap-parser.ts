@@ -1,3 +1,4 @@
+import { circle } from '@turf/turf';
 import { XMLParser } from 'fast-xml-parser';
 import type { Geometry, Point, Polygon, Position } from 'geojson';
 import type { Severity } from '../../alerts/alert';
@@ -5,6 +6,8 @@ import type { RawAlert } from '../source-adapter';
 
 const LISTS = ['info', 'area', 'polygon', 'circle', 'eventCode'];
 const SEVERITIES: Severity[] = ['Extreme', 'Severe', 'Moderate', 'Minor'];
+/** Sides of the polygon that stands in for a circle. */
+const CIRCLE_STEPS = 64;
 
 const parser = new XMLParser({
   removeNSPrefix: true,
@@ -110,12 +113,24 @@ function toGeometry(areas: CapArea[]): Geometry {
     .flatMap((area) => area.polygon ?? [])
     .map((text) => [text.trim().split(/\s+/).map(toPosition)])
     .filter(([ring]) => ring.length >= 4 && ring.every(isValid));
-  // A circle is kept as its centre point.
-  const points: Point[] = areas
-    .flatMap((area) => area.circle ?? [])
-    .map((text) => toPosition(text.trim().split(/\s+/)[0]))
-    .filter(isValid)
-    .map((coordinates) => ({ type: 'Point', coordinates }));
+  const points: Point[] = [];
+
+  // CAP writes a circle as "latitude,longitude radius", in kilometres.
+  for (const text of areas.flatMap((area) => area.circle ?? [])) {
+    const [pair, radius] = text.trim().split(/\s+/);
+    const centre = toPosition(pair);
+    if (!isValid(centre)) continue;
+    if (Number(radius) > 0) {
+      // GeoJSON has no circles.
+      const shape = circle(centre, Number(radius), {
+        units: 'kilometers',
+        steps: CIRCLE_STEPS,
+      });
+      polygons.push(shape.geometry.coordinates);
+    } else {
+      points.push({ type: 'Point', coordinates: centre });
+    }
+  }
 
   if (polygons.length > 0 && points.length === 0) {
     return { type: 'MultiPolygon', coordinates: polygons };
