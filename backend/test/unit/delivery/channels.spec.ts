@@ -1,5 +1,6 @@
 import type { ConfigService } from '@nestjs/config';
 import type { Alert } from '../../../src/alerts/alert';
+import { RecipientError } from '../../../src/delivery/channels/delivery-channel';
 import { EmailChannel } from '../../../src/delivery/channels/email.channel';
 import { FakeSmsChannel } from '../../../src/delivery/channels/fake-sms.channel';
 import { WebPushChannel } from '../../../src/delivery/channels/web-push.channel';
@@ -78,5 +79,52 @@ describe('delivery channels', () => {
       expect.stringContaining('Severe alert: Wildfire'),
       expect.anything(),
     );
+  });
+
+  const emailChannel = () =>
+    new EmailChannel(
+      config({ SMTP_HOST: 'smtp.example.com', SMTP_FROM: 'a@example.com' }),
+    );
+  const pushChannel = () =>
+    new WebPushChannel(
+      config({ VAPID_PUBLIC_KEY: 'public', VAPID_PRIVATE_KEY: 'private' }),
+    );
+
+  it('reports a wrong email address as the contact failing', async () => {
+    mockSendMail.mockRejectedValueOnce({
+      command: 'RCPT TO',
+      response: '550 5.1.1 No such user',
+    });
+
+    await expect(emailChannel().send(alert, user)).rejects.toThrow(
+      RecipientError,
+    );
+  });
+
+  it.each([
+    { command: 'RCPT TO', response: '550 5.4.5 Daily limit exceeded' },
+    { command: 'AUTH PLAIN', response: '535 5.7.8 Bad login' },
+  ])('treats $response as the channel failing', async (failure) => {
+    mockSendMail.mockRejectedValueOnce(failure);
+
+    await expect(emailChannel().send(alert, user)).rejects.toBe(failure);
+  });
+
+  it.each([404, 410])(
+    'reports an expired push subscription (%i)',
+    async (statusCode) => {
+      mockPush.mockRejectedValueOnce({ statusCode });
+
+      await expect(pushChannel().send(alert, user)).rejects.toThrow(
+        RecipientError,
+      );
+    },
+  );
+
+  it('treats a push server error as the channel failing', async () => {
+    const failure = { statusCode: 500 };
+    mockPush.mockRejectedValueOnce(failure);
+
+    await expect(pushChannel().send(alert, user)).rejects.toBe(failure);
   });
 });

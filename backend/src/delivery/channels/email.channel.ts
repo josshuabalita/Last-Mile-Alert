@@ -3,7 +3,15 @@ import { ConfigService } from '@nestjs/config';
 import { createTransport, Transporter } from 'nodemailer';
 import type { Alert } from '../../alerts/alert';
 import type { User } from '../../users/user';
-import { alertText, alertTitle, DeliveryChannel } from './delivery-channel';
+import {
+  alertText,
+  alertTitle,
+  DeliveryChannel,
+  RecipientError,
+} from './delivery-channel';
+
+/** SMTP codes 5.1.x mean the address is wrong. */
+const BAD_ADDRESS = /^5\d\d[ -]5\.1\.\d/;
 
 @Injectable()
 export class EmailChannel implements DeliveryChannel {
@@ -37,12 +45,23 @@ export class EmailChannel implements DeliveryChannel {
 
   async send(alert: Alert, user: User): Promise<boolean> {
     if (!this.transport) return false;
-    await this.transport.sendMail({
-      from: this.from,
-      to: user.email,
-      subject: alertTitle(alert),
-      text: alertText(alert),
-    });
+    try {
+      await this.transport.sendMail({
+        from: this.from,
+        to: user.email,
+        subject: alertTitle(alert),
+        text: alertText(alert),
+      });
+    } catch (error) {
+      const { command, response } = error as {
+        command?: string;
+        response?: string;
+      };
+      if (command === 'RCPT TO' && BAD_ADDRESS.test(response ?? '')) {
+        throw new RecipientError('Email address was refused');
+      }
+      throw error;
+    }
     return true;
   }
 }

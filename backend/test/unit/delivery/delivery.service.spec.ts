@@ -1,5 +1,6 @@
 import type { ConfigService } from '@nestjs/config';
 import type { Alert } from '../../../src/alerts/alert';
+import { RecipientError } from '../../../src/delivery/channels/delivery-channel';
 import type {
   ChannelName,
   DeliveryChannel,
@@ -135,6 +136,27 @@ describe('DeliveryService', () => {
     await create().deliver(alert, [user]);
 
     expect(push.send).toHaveBeenCalledTimes(1);
+    expect(email.send).not.toHaveBeenCalled();
+  });
+
+  it('moves on at once when contact details are refused', async () => {
+    push.send.mockRejectedValue(new RecipientError('expired'));
+
+    await create().deliver(alert, [user]);
+
+    await expect(history()).resolves.toEqual(['web-push failed', 'email sent']);
+  });
+
+  it('keeps a channel open when contacts are refused', async () => {
+    push.send.mockRejectedValue(new RecipientError('expired'));
+    create({ failuresToOpen: 2 });
+    for (let i = 0; i < 4; i++) await service.deliver(alert, [user]);
+    push.send.mockResolvedValue(true);
+    email.send.mockClear();
+
+    await service.deliver(alert, [user]);
+
+    expect((await history()).at(-1)).toBe('web-push sent');
     expect(email.send).not.toHaveBeenCalled();
   });
 

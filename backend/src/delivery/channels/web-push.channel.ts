@@ -3,9 +3,16 @@ import { ConfigService } from '@nestjs/config';
 import webPush, { PushSubscription, VapidKeys } from 'web-push';
 import type { Alert } from '../../alerts/alert';
 import type { User } from '../../users/user';
-import { alertText, alertTitle, DeliveryChannel } from './delivery-channel';
+import {
+  alertText,
+  alertTitle,
+  DeliveryChannel,
+  RecipientError,
+} from './delivery-channel';
 
 const KEEP_SECONDS = 3600;
+/** Replies for a subscription that no longer exists. */
+const GONE = [404, 410];
 
 @Injectable()
 export class WebPushChannel implements DeliveryChannel {
@@ -35,14 +42,22 @@ export class WebPushChannel implements DeliveryChannel {
     const payload = JSON.stringify({
       notification: { title: alertTitle(alert), body: alertText(alert) },
     });
-    await webPush.sendNotification(
-      user.pushSubscription as unknown as PushSubscription,
-      payload,
-      {
-        vapidDetails: { subject: this.subject, ...this.keys },
-        TTL: KEEP_SECONDS,
-      },
-    );
+    try {
+      await webPush.sendNotification(
+        user.pushSubscription as unknown as PushSubscription,
+        payload,
+        {
+          vapidDetails: { subject: this.subject, ...this.keys },
+          TTL: KEEP_SECONDS,
+        },
+      );
+    } catch (error) {
+      const { statusCode } = error as { statusCode?: number };
+      if (statusCode && GONE.includes(statusCode)) {
+        throw new RecipientError('Push subscription has expired');
+      }
+      throw error;
+    }
     return true;
   }
 }

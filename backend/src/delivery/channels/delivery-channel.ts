@@ -12,6 +12,9 @@ export interface DeliveryChannel {
   send(alert: Alert, user: User): Promise<boolean>;
 }
 
+/** The user's contact details were refused. The channel itself works. */
+export class RecipientError extends Error {}
+
 /** Injection token for the channels, in failover order. */
 export const DELIVERY_CHANNELS = Symbol('DELIVERY_CHANNELS');
 

@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import CircuitBreaker from 'opossum';
 import type { Alert } from '../alerts/alert';
 import type { User } from '../users/user';
-import { DELIVERY_CHANNELS } from './channels/delivery-channel';
+import { DELIVERY_CHANNELS, RecipientError } from './channels/delivery-channel';
 import type { ChannelName, DeliveryChannel } from './channels/delivery-channel';
 import type { DeliveryAttempt } from './delivery-attempt';
 import { DeliveryLog } from './delivery-log';
@@ -73,8 +73,12 @@ export class DeliveryService implements OnModuleDestroy {
         error: error instanceof Error ? error.message : String(error),
       });
       this.logger.warn(`${channel.name} failed: ${String(error)}`);
-      // No point retrying while the circuit is open.
-      if (!breaker.opened && attempt < this.options.attempts) throw error;
+      // No point retrying a refused contact or an open circuit.
+      const retry =
+        !(error instanceof RecipientError) &&
+        !breaker.opened &&
+        attempt < this.options.attempts;
+      if (retry) throw error;
       await this.failover(job, position);
     }
   }
@@ -128,6 +132,7 @@ export class DeliveryService implements OnModuleDestroy {
           errorThresholdPercentage: 50,
           rollingCountTimeout: 300_000,
           resetTimeout: this.options.resetAfterMs,
+          errorFilter: (error: unknown) => error instanceof RecipientError,
         },
       );
       breaker.on('open', () =>
