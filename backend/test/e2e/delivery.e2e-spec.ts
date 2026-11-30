@@ -35,7 +35,9 @@ describe('Delivery (e2e)', () => {
       .overrideProvider(SOURCE_ADAPTERS)
       .useValue([new UsgsAdapter()])
       .overrideProvider(ClarityModel)
-      .useValue({ findUnclear: () => Promise.resolve([]) })
+      .useValue({
+        review: () => Promise.resolve({ problems: [], hasGuidance: false }),
+      })
       .overrideProvider(DELIVERY_OPTIONS)
       .useValue({ retryDelayMs: 0 })
       .compile();

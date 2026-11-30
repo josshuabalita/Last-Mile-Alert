@@ -29,7 +29,7 @@ function setUp(...adapters: SourceAdapter[]) {
   const store = new InMemoryAlertStore();
   // Gemini is not set up in these tests.
   const checker = new QualityChecker({
-    findUnclear: () => Promise.resolve(undefined),
+    review: () => Promise.resolve(undefined),
   });
   const users = new InMemoryUserStore();
   const deliver = jest.fn(() => Promise.resolve());
@@ -144,6 +144,75 @@ describe('Normalizer', () => {
       expect.objectContaining({ externalId: 'abc' }),
       [near],
     );
+  });
+
+  it('replaces an older alert with its update', async () => {
+    const update = {
+      ...raw,
+      externalId: 'new',
+      replaces: ['abc'],
+      issuedAt: raw.issuedAt,
+    };
+    const { store, normalizer } = setUp(source([raw, update, raw]));
+
+    await normalizer.ingest();
+
+    const alerts = await store.findLatest(10);
+    expect(alerts.map((a) => a.externalId)).toEqual(['new']);
+  });
+
+  it('removes a cancelled alert without delivering it', async () => {
+    const cancel = {
+      ...raw,
+      externalId: 'cancel',
+      replaces: ['abc'],
+      cancelled: true,
+    };
+    const feed = [raw];
+    const { store, deliver, normalizer } = setUp(source(feed));
+    await normalizer.ingest();
+
+    feed.splice(0, 1, cancel);
+    await normalizer.ingest();
+
+    await expect(store.findLatest(10)).resolves.toEqual([]);
+    expect(deliver).not.toHaveBeenCalled();
+  });
+
+  it('keeps one copy of an alert that two feeds share', async () => {
+    const { store, normalizer } = setUp(
+      source([raw]),
+      source([{ ...raw, source: 'Other feed' }]),
+    );
+
+    await normalizer.ingest();
+
+    await expect(store.findLatest(10)).resolves.toHaveLength(1);
+  });
+
+  it('checks the most severe alerts first', async () => {
+    const severe = { ...raw, externalId: 'big', severity: 'Extreme' as const };
+    const { checker, normalizer } = setUp(source([raw, severe]));
+    const check = jest.spyOn(checker, 'check');
+
+    await normalizer.ingest();
+
+    expect(check.mock.calls.map(([a]) => a.externalId)).toEqual(['big', 'abc']);
+  });
+
+  it('does not wait for a slow source before fetching others again', async () => {
+    const slow: SourceAdapter = {
+      name: 'Slow',
+      fetch: () => new Promise(() => undefined),
+    };
+    const fast = jest.fn(() => Promise.resolve([]));
+    const { normalizer } = setUp(slow, { name: 'Fast', fetch: fast });
+
+    void normalizer.ingest();
+    await new Promise((resolve) => setImmediate(resolve));
+    void normalizer.ingest();
+
+    expect(fast).toHaveBeenCalledTimes(2);
   });
 
   it('skips an invalid alert and saves the rest', async () => {

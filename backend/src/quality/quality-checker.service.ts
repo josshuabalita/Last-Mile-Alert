@@ -1,8 +1,14 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { Geometry } from 'geojson';
 import type { Alert } from '../alerts/alert';
-import { ClarityModel } from './clarity-model';
+import { ClarityModel, ClarityResult } from './clarity-model';
 import type { QualityReport } from './quality-report';
+
+/** Such as "will reach the town in 5 hours". */
+const COUNTDOWN =
+  /\b(reach|reaches|arrive|arrives|hit|hits)\b[^.!?]*?\bin (about )?(\d+|one|two|three|four|five|six|a few|several) (minutes?|hours?)\b/i;
+const CLOCK_TIME =
+  /\b\d{1,2}(:\d{2})? ?[ap]\.?m\b|\b\d{1,2}:\d{2}\b|\bnoon\b|\bmidnight\b/i;
 
 @Injectable()
 export class QualityChecker {
@@ -13,16 +19,22 @@ export class QualityChecker {
   /** Never fails: falls back to the rules if Gemini does. */
   async check(alert: Alert): Promise<QualityReport> {
     const missing = this.applyRules(alert);
+    const confusing = findCountdowns(alert.message);
+    const rulesOnly = { missing, confusing, usedGemini: false };
     try {
-      const confusing = await this.checkClarity(alert);
+      const result = await this.checkClarity(alert);
+      if (!result) return rulesOnly;
       return {
-        missing,
-        confusing: confusing ?? [],
-        usedGemini: confusing !== undefined,
+        // Advice is often in the description, not the guidance field.
+        missing: result.hasGuidance
+          ? missing.filter((element) => element !== 'guidance')
+          : missing,
+        confusing: [...confusing, ...result.problems],
+        usedGemini: true,
       };
     } catch (error) {
       this.logger.warn(`Gemini failed, using rules only: ${String(error)}`);
-      return { missing, confusing: [], usedGemini: false };
+      return rulesOnly;
     }
   }
 
@@ -40,9 +52,17 @@ export class QualityChecker {
       .map(([name]) => name);
   }
 
-  private checkClarity(alert: Alert): Promise<string[] | undefined> {
-    return this.clarityModel.findUnclear(alert);
+  private checkClarity(alert: Alert): Promise<ClarityResult | undefined> {
+    return this.clarityModel.review(alert);
   }
+}
+
+/** A countdown is unclear unless a clock time goes with it. */
+function findCountdowns(message: string): string[] {
+  return message
+    .split(/(?<=[.!?])\s+/)
+    .filter((part) => COUNTDOWN.test(part) && !CLOCK_TIME.test(part))
+    .map((part) => `Countdown without a clock time: "${part.trim()}"`);
 }
 
 function hasLocation(area: Geometry): boolean {

@@ -40,7 +40,9 @@ describe('Preferences (e2e)', () => {
       .overrideProvider(SOURCE_ADAPTERS)
       .useValue([new UsgsAdapter()])
       .overrideProvider(ClarityModel)
-      .useValue({ findUnclear: () => Promise.resolve([]) })
+      .useValue({
+        review: () => Promise.resolve({ problems: [], hasGuidance: false }),
+      })
       .compile();
 
     app = moduleFixture.createNestApplication();

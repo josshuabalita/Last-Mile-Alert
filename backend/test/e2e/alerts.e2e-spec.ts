@@ -40,7 +40,10 @@ describe('Alerts (e2e)', () => {
       .overrideProvider(SOURCE_ADAPTERS)
       .useValue([new UsgsAdapter()])
       .overrideProvider(ClarityModel)
-      .useValue({ findUnclear: () => Promise.resolve(['Unclear place']) })
+      .useValue({
+        review: () =>
+          Promise.resolve({ problems: ['Unclear place'], hasGuidance: false }),
+      })
       .compile();
 
     app = moduleFixture.createNestApplication();
