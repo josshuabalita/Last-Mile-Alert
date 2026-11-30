@@ -43,6 +43,8 @@ npm start
 
 Run `npm test` inside `backend` or `frontend`.
 
+For the backend end-to-end tests, run `npm run test:e2e`. The Redis tests only run if `REDIS_TEST_URL` is set, for example `redis://localhost:6379`.
+
 ## Folders
 
 - `backend` - NestJS server
