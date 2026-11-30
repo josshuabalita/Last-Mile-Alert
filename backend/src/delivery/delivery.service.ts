@@ -5,6 +5,7 @@ import type { Alert } from '../alerts/alert';
 import type { User } from '../users/user';
 import { DELIVERY_CHANNELS } from './channels/delivery-channel';
 import type { ChannelName, DeliveryChannel } from './channels/delivery-channel';
+import type { DeliveryAttempt } from './delivery-attempt';
 import { DeliveryLog } from './delivery-log';
 import {
   DEFAULT_DELIVERY_OPTIONS,
@@ -64,22 +65,28 @@ export class DeliveryService implements OnModuleDestroy {
     };
     try {
       await breaker.fire(job.alert, job.user);
-      await this.log.record({
-        ...base,
-        status: 'sent',
-        attemptedAt: new Date(),
-      });
+      await this.record({ ...base, status: 'sent' });
     } catch (error) {
-      await this.log.record({
+      await this.record({
         ...base,
         status: 'failed',
-        attemptedAt: new Date(),
         error: error instanceof Error ? error.message : String(error),
       });
       this.logger.warn(`${channel.name} failed: ${String(error)}`);
       // No point retrying while the circuit is open.
       if (!breaker.opened && attempt < this.options.attempts) throw error;
       await this.failover(job, position);
+    }
+  }
+
+  /** A history problem is logged, so nothing is sent twice. */
+  private async record(
+    attempt: Omit<DeliveryAttempt, 'attemptedAt'>,
+  ): Promise<void> {
+    try {
+      await this.log.record({ ...attempt, attemptedAt: new Date() });
+    } catch (error) {
+      this.logger.warn(`Attempt not recorded: ${String(error)}`);
     }
   }
 

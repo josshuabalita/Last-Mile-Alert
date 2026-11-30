@@ -129,6 +129,15 @@ describe('DeliveryService', () => {
     await expect(history()).resolves.toEqual(['web-push failed', 'email sent']);
   });
 
+  it('does not send again when history cannot be saved', async () => {
+    jest.spyOn(log, 'record').mockRejectedValue(new Error('database down'));
+
+    await create().deliver(alert, [user]);
+
+    expect(push.send).toHaveBeenCalledTimes(1);
+    expect(email.send).not.toHaveBeenCalled();
+  });
+
   it('can simulate failed channels', async () => {
     email.isReady.mockReturnValue(false);
 
