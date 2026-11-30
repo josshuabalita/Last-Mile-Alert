@@ -1,12 +1,12 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
+import { DashboardModule } from './dashboard/dashboard.module';
 
 @Module({
-  // Settings come from the .env file in the project root.
-  imports: [ConfigModule.forRoot({ isGlobal: true, envFilePath: '../.env' })],
-  controllers: [AppController],
-  providers: [AppService],
+  imports: [
+    // Settings come from the .env file in the project root.
+    ConfigModule.forRoot({ isGlobal: true, envFilePath: '../.env' }),
+    DashboardModule,
+  ],
 })
 export class AppModule {}
