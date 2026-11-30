@@ -1,4 +1,5 @@
 import type { Geometry } from 'geojson';
+import type { QualityReport } from '../quality/quality-report';
 
 export type Severity = 'Extreme' | 'Severe' | 'Moderate' | 'Minor' | 'Unknown';
 
@@ -14,4 +15,5 @@ export interface Alert {
   message: string;
   guidance: string;
   issuedAt: Date;
+  qualityReport?: QualityReport;
 }
