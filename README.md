@@ -29,7 +29,7 @@ You don't need these to run it. Add them to `.env` if you want the feature.
 
 - `GEMINI_API_KEY` - checks if the alert wording is confusing
 - `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` - browser notifications (run `npx web-push generate-vapid-keys` in backend)
-- the `SMTP_` ones - email
+- the `SMTP_` ones - email. For Gmail use `smtp.gmail.com`, port `587` and an app password with no spaces. Once set, users with an email get real emails.
 
 SMS is fake, it just shows up in the backend terminal.
 
