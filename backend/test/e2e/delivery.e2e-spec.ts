@@ -6,7 +6,7 @@ import { App } from 'supertest/types';
 import { AppModule } from '../../src/app.module';
 import { Normalizer } from '../../src/alerts/normalizer.service';
 import type { DeliveryAttempt } from '../../src/delivery/delivery-attempt';
-import { DELIVERY_OPTIONS } from '../../src/delivery/delivery.service';
+import { DELIVERY_OPTIONS } from '../../src/delivery/delivery-options';
 import { ClarityModel } from '../../src/quality/clarity-model';
 
 const quake = {

@@ -4,11 +4,10 @@ import type {
   ChannelName,
   DeliveryChannel,
 } from '../../../src/delivery/channels/delivery-channel';
-import {
-  DeliveryOptions,
-  DeliveryService,
-} from '../../../src/delivery/delivery.service';
+import type { DeliveryOptions } from '../../../src/delivery/delivery-options';
+import { DeliveryService } from '../../../src/delivery/delivery.service';
 import { InMemoryDeliveryLog } from '../../../src/delivery/in-memory-delivery-log';
+import { InMemoryDeliveryQueue } from '../../../src/delivery/queue/in-memory-delivery-queue';
 import type { User } from '../../../src/users/user';
 
 const alert = { id: 'alert-1' } as Alert;
@@ -41,10 +40,15 @@ describe('DeliveryService', () => {
 
   function create(options: Partial<DeliveryOptions> = {}, simulate?: string) {
     const config = { get: () => simulate } as unknown as ConfigService;
-    service = new DeliveryService([push, email, sms], log, config, {
-      retryDelayMs: 0,
-      ...options,
-    });
+    const settings = { retryDelayMs: 0, ...options };
+    const queue = new InMemoryDeliveryQueue(settings);
+    service = new DeliveryService(
+      [push, email, sms],
+      log,
+      queue,
+      config,
+      settings,
+    );
     return service;
   }
 
