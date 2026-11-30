@@ -70,6 +70,7 @@ Backend:
 ```
 npm run format
 npm run lint
+npm run typecheck
 npm test
 npm run test:e2e
 npm run build
