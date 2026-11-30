@@ -39,13 +39,27 @@ export class PostgresDeliveryLog extends DeliveryLog {
       'SELECT * FROM delivery_attempts WHERE user_id = $1 ORDER BY id',
       [userId],
     );
-    return rows.map((row) => ({
-      alertId: row.alert_id,
-      userId: row.user_id,
-      channel: row.channel,
-      status: row.status,
-      attemptedAt: row.attempted_at,
-      ...(row.error !== null && { error: row.error }),
-    }));
+    return rows.map(toAttempt);
   }
+
+  async findSent(alertIds: string[]): Promise<DeliveryAttempt[]> {
+    const rows = await this.database.query<AttemptRow>(
+      `SELECT * FROM delivery_attempts
+       WHERE alert_id = ANY($1::uuid[]) AND status = 'sent'
+       ORDER BY id`,
+      [alertIds],
+    );
+    return rows.map(toAttempt);
+  }
+}
+
+function toAttempt(row: AttemptRow): DeliveryAttempt {
+  return {
+    alertId: row.alert_id,
+    userId: row.user_id,
+    channel: row.channel,
+    status: row.status,
+    attemptedAt: row.attempted_at,
+    ...(row.error !== null && { error: row.error }),
+  };
 }

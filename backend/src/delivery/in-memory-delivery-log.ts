@@ -13,4 +13,10 @@ export class InMemoryDeliveryLog extends DeliveryLog {
   async findByUser(userId: string): Promise<DeliveryAttempt[]> {
     return this.attempts.filter((attempt) => attempt.userId === userId);
   }
+
+  async findSent(alertIds: string[]): Promise<DeliveryAttempt[]> {
+    return this.attempts.filter(
+      (a) => a.status === 'sent' && alertIds.includes(a.alertId),
+    );
+  }
 }

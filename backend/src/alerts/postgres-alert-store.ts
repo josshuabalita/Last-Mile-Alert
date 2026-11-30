@@ -3,10 +3,12 @@ import { Database, isId } from '../database/database';
 import type { Alert, Severity } from './alert';
 import { AlertStore } from './alert-store';
 
-const SELECT_STORED = `
+const SELECT_ALL = `
   SELECT a.*, q.missing, q.confusing, q.used_gemini
   FROM alerts a
-  LEFT JOIN quality_reports q ON q.alert_id = a.id
+  LEFT JOIN quality_reports q ON q.alert_id = a.id`;
+
+const SELECT_STORED = `${SELECT_ALL}
   WHERE a.removed_at IS NULL
     AND NOT EXISTS (
       SELECT 1 FROM ignored_alert_ids i WHERE i.external_id = a.external_id
@@ -130,6 +132,16 @@ export class PostgresAlertStore extends AlertStore {
       [id],
     );
     return row && toAlert(row);
+  }
+
+  async findByExternalIds(externalIds: string[]): Promise<Alert[]> {
+    const rows = await this.database.query<AlertRow>(
+      `${SELECT_ALL}
+       WHERE a.external_id = ANY($1::text[])
+       ORDER BY a.issued_at DESC`,
+      [externalIds],
+    );
+    return rows.map(toAlert);
   }
 }
 

@@ -11,4 +11,6 @@ export abstract class AlertStore {
   /** Newest first, without expired alerts. */
   abstract findLatest(limit: number): Promise<Alert[]>;
   abstract findById(id: string): Promise<Alert | undefined>;
+  /** Includes removed alerts, newest first. */
+  abstract findByExternalIds(externalIds: string[]): Promise<Alert[]>;
 }

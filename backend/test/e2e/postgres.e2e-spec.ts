@@ -147,6 +147,18 @@ const user: User = {
       await expect(store.addIfNew(early)).resolves.toBe(false);
     });
 
+    it('finds older versions, even after removal', async () => {
+      const store = new PostgresAlertStore(database);
+      const older = alert({ issuedAt: new Date('2026-11-29T00:00:00Z') });
+      const newer = alert();
+      for (const a of [older, newer]) await store.addIfNew(a);
+      await store.remove([older.externalId]);
+
+      await expect(
+        store.findByExternalIds([older.externalId, newer.externalId]),
+      ).resolves.toEqual([newer, older]);
+    });
+
     it('saves a user and changed preferences', async () => {
       const store = new PostgresUserStore(database);
       await store.save(user);
@@ -200,6 +212,8 @@ const user: User = {
       await log.record(sent);
 
       await expect(log.findByUser(user.id)).resolves.toEqual([failed, sent]);
+      await expect(log.findSent([saved.id])).resolves.toEqual([sent]);
+      await expect(log.findSent([])).resolves.toEqual([]);
     });
 
     it('explains how to fix a failed connection', async () => {

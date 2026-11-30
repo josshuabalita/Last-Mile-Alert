@@ -7,6 +7,7 @@ import { AlertStore } from './alert-store';
 export class InMemoryAlertStore extends AlertStore {
   private readonly alerts = new Map<string, Alert>();
   private readonly seen = new Set<string>();
+  private readonly removed: Alert[] = [];
 
   async addIfNew(alert: Alert): Promise<boolean> {
     // No await between the check and the save, so feeds cannot collide.
@@ -27,6 +28,7 @@ export class InMemoryAlertStore extends AlertStore {
     for (const alert of this.alerts.values()) {
       if (externalIds.includes(alert.externalId)) {
         this.alerts.delete(alert.id);
+        this.removed.push(alert);
       }
     }
   }
@@ -41,5 +43,11 @@ export class InMemoryAlertStore extends AlertStore {
 
   async findById(id: string): Promise<Alert | undefined> {
     return this.alerts.get(id);
+  }
+
+  async findByExternalIds(externalIds: string[]): Promise<Alert[]> {
+    return [...this.alerts.values(), ...this.removed]
+      .filter((alert) => externalIds.includes(alert.externalId))
+      .sort((a, b) => b.issuedAt.getTime() - a.issuedAt.getTime());
   }
 }

@@ -61,6 +61,17 @@ describe('InMemoryAlertStore', () => {
     await expect(store.findById(old.id)).resolves.toBeUndefined();
   });
 
+  it('finds older versions, even after removal', async () => {
+    const store = new InMemoryAlertStore();
+    await store.addIfNew(alert('old', '2026-11-01'));
+    await store.addIfNew(alert('new', '2026-11-02'));
+    await store.remove(['old']);
+
+    const found = await store.findByExternalIds(['old', 'new']);
+
+    expect(found.map((a) => a.externalId)).toEqual(['new', 'old']);
+  });
+
   it('hides expired alerts', async () => {
     const store = new InMemoryAlertStore();
     await store.addIfNew({
