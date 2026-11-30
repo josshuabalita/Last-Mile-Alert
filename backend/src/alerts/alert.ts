@@ -1,0 +1,17 @@
+import type { Geometry } from 'geojson';
+
+export type Severity = 'Extreme' | 'Severe' | 'Moderate' | 'Minor' | 'Unknown';
+
+/** The common format for alerts from every source. */
+export interface Alert {
+  id: string;
+  externalId: string;
+  source: string;
+  hazard: string;
+  type: string;
+  severity: Severity;
+  area: Geometry;
+  message: string;
+  guidance: string;
+  issuedAt: Date;
+}
