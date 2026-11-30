@@ -6,6 +6,8 @@ import {
   OnModuleDestroy,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import { DeliveryService } from '../delivery/delivery.service';
+import { RelevanceFilter } from '../relevance/relevance-filter.service';
 import { QualityChecker } from '../quality/quality-checker.service';
 import { SOURCE_ADAPTERS } from '../sources/source-adapter';
 import type { RawAlert, SourceAdapter } from '../sources/source-adapter';
@@ -24,6 +26,8 @@ export class Normalizer implements OnApplicationBootstrap, OnModuleDestroy {
     @Inject(SOURCE_ADAPTERS) private readonly adapters: SourceAdapter[],
     private readonly store: AlertStore,
     private readonly qualityChecker: QualityChecker,
+    private readonly relevanceFilter: RelevanceFilter,
+    private readonly delivery: DeliveryService,
   ) {}
 
   onApplicationBootstrap() {
@@ -76,10 +80,26 @@ export class Normalizer implements OnApplicationBootstrap, OnModuleDestroy {
       // Checked after saving, so a slow check does not hide alerts.
       for (const alert of added) {
         const qualityReport = await this.qualityChecker.check(alert);
-        await this.store.save({ ...alert, qualityReport });
+        const checked = { ...alert, qualityReport };
+        await this.store.save(checked);
+        await this.dispatch(checked);
       }
     } catch (error) {
       this.logger.warn(`${adapter.name} failed: ${String(error)}`);
+    }
+  }
+
+  /** Sends the alert to the users it matches. */
+  private async dispatch(alert: Alert): Promise<void> {
+    const logFailure = (error: unknown) =>
+      this.logger.warn(`Delivery of ${alert.id} failed: ${String(error)}`);
+    try {
+      const users = await this.relevanceFilter.matchUsers(alert);
+      if (users.length === 0) return;
+      // Not awaited, so retries do not delay the next alert.
+      this.delivery.deliver(alert, users).catch(logFailure);
+    } catch (error) {
+      logFailure(error);
     }
   }
 

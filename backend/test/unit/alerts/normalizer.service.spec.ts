@@ -5,6 +5,9 @@ import type {
 import { InMemoryAlertStore } from '../../../src/alerts/in-memory-alert-store';
 import { Normalizer } from '../../../src/alerts/normalizer.service';
 import { QualityChecker } from '../../../src/quality/quality-checker.service';
+import type { DeliveryService } from '../../../src/delivery/delivery.service';
+import { RelevanceFilter } from '../../../src/relevance/relevance-filter.service';
+import { InMemoryUserStore } from '../../../src/users/in-memory-user-store';
 
 const raw: RawAlert = {
   externalId: 'abc',
@@ -28,11 +31,16 @@ function setUp(...adapters: SourceAdapter[]) {
   const checker = new QualityChecker({
     findUnclear: () => Promise.resolve(undefined),
   });
-  return {
+  const users = new InMemoryUserStore();
+  const deliver = jest.fn(() => Promise.resolve());
+  const normalizer = new Normalizer(
+    adapters,
     store,
     checker,
-    normalizer: new Normalizer(adapters, store, checker),
-  };
+    new RelevanceFilter(users),
+    { deliver } as unknown as DeliveryService,
+  );
+  return { store, checker, users, deliver, normalizer };
 }
 
 describe('Normalizer', () => {
@@ -111,6 +119,31 @@ describe('Normalizer', () => {
     await normalizer.ingest();
 
     expect(savedAtCheck).toEqual([2, 2]);
+  });
+
+  it('delivers a new alert only to matching users', async () => {
+    const { users, deliver, normalizer } = setUp(source([raw]));
+    const preference = {
+      location: { type: 'Point' as const, coordinates: [-118, 52.9] },
+      radiusKm: 10,
+      minSeverity: 'Minor' as const,
+      alertTypes: [],
+    };
+    const near = { id: 'near', preference };
+    await users.save(near);
+    await users.save({
+      id: 'picky',
+      preference: { ...preference, minSeverity: 'Extreme' },
+    });
+
+    await normalizer.ingest();
+    await normalizer.ingest();
+
+    expect(deliver).toHaveBeenCalledTimes(1);
+    expect(deliver).toHaveBeenCalledWith(
+      expect.objectContaining({ externalId: 'abc' }),
+      [near],
+    );
   });
 
   it('skips an invalid alert and saves the rest', async () => {
