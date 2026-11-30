@@ -7,7 +7,7 @@ Team: Josshua Balita and Logan Buye
 ## What you need
 
 - Node.js 24.15 or newer
-- Docker Desktop (for Redis)
+- Docker Desktop (for PostgreSQL and Redis)
 - Git
 
 ## Setup
@@ -16,7 +16,7 @@ Open Docker Desktop, then run this from the project folder:
 
 ```
 cp .env.example .env
-docker compose up -d redis
+docker compose up -d
 npm install --prefix backend
 npm install --prefix frontend
 ```
@@ -83,10 +83,11 @@ npm test
 npm run build
 ```
 
-The Redis tests get skipped unless you set this first (PowerShell):
+The Redis and database tests get skipped unless you set these first (PowerShell). Use the password from your `.env`:
 
 ```
 $env:REDIS_TEST_URL = "redis://localhost:6379"
+$env:DATABASE_TEST_URL = "postgresql://lastmile:change-me@localhost:5432/lastmile"
 ```
 
 ## Bugs
@@ -105,7 +106,17 @@ Put them in GitHub Issues with the bug label. Writing `Fixes #12` in a commit me
 - `GET /push/public-key` - key for notifications
 - `PUT /users/:id/push-subscription` - turn on notifications
 
-No database yet, so users and alerts are gone when the backend restarts.
+## Database
+
+Users, alerts and delivery history are saved in PostgreSQL. The backend creates the tables when it starts (see `backend/src/database/schema.ts`). If you leave `DATABASE_URL` empty, everything stays in memory and is gone on restart.
+
+Existing tables are not changed on startup. After editing the schema, reset your local database (this deletes the data):
+
+```
+docker compose down
+docker volume rm last-mile-alert_postgres-data
+docker compose up -d
+```
 
 ## Testing failures
 
