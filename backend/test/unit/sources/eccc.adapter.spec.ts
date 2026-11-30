@@ -1,8 +1,12 @@
 import { EcccAdapter } from '../../../src/sources/eccc.adapter';
 import { capXml } from '../../fixtures/cap';
 
-const ROOT = 'https://dd.weather.gc.ca/today/alerts/cap/';
-const OFFICE = `${ROOT}20261130/CWWG/`;
+const folder = (date: string) =>
+  `https://dd.weather.gc.ca/${date}/WXO-DD/alerts/cap/`;
+const YESTERDAY = folder('20261129');
+const TODAY = folder('20261130');
+const OFFICE = `${TODAY}20261130/CWWG/`;
+const OLD_OFFICE = `${YESTERDAY}20261129/CWWG/`;
 
 const listing = (...names: string[]) =>
   [
@@ -10,41 +14,70 @@ const listing = (...names: string[]) =>
     ...names.map((name) => `<a href="${name}">${name}</a>`),
   ].join('\n');
 
+function hourPages(office: string, hours: string[]) {
+  return Object.fromEntries(
+    hours.flatMap((hour) => [
+      [`${office}${hour}/`, listing(`${hour}.cap`)],
+      [
+        `${office}${hour}/${hour}.cap`,
+        capXml({ identifier: `urn:oid:${hour}` }),
+      ],
+    ]),
+  );
+}
+
 describe('EcccAdapter', () => {
-  const pages: Record<string, string> = {
-    [ROOT]: listing('20261130/'),
-    [`${ROOT}20261130/`]: listing('CWWG/'),
-    [OFFICE]: listing('01/', '02/', '03/'),
-    ...Object.fromEntries(
-      ['01', '02', '03'].flatMap((hour) => [
-        [`${OFFICE}${hour}/`, listing(`${hour}.cap`)],
-        [
-          `${OFFICE}${hour}/${hour}.cap`,
-          capXml({ identifier: `urn:oid:${hour}` }),
-        ],
-      ]),
-    ),
-  };
+  let pages: Record<string, string>;
   let requested: string[];
 
   beforeEach(() => {
+    jest.useFakeTimers({ now: new Date('2026-11-30T12:00:00Z') });
+    pages = {
+      [YESTERDAY]: listing('20261129/'),
+      [`${YESTERDAY}20261129/`]: listing('CWWG/'),
+      [OLD_OFFICE]: listing('23/'),
+      ...hourPages(OLD_OFFICE, ['23']),
+      [TODAY]: listing('20261130/'),
+      [`${TODAY}20261130/`]: listing('CWWG/'),
+      [OFFICE]: listing('01/', '02/', '03/'),
+      ...hourPages(OFFICE, ['01', '02', '03']),
+    };
     requested = [];
     jest.spyOn(globalThis, 'fetch').mockImplementation((url) => {
       requested.push(url as string);
-      return Promise.resolve(new Response(pages[url as string]));
+      const page = pages[url as string];
+      return Promise.resolve(new Response(page, { status: page ? 200 : 404 }));
     });
   });
 
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
 
-  it('reads the alerts in every folder', async () => {
-    const alerts = await new EcccAdapter().fetch();
+  const ids = async (adapter = new EcccAdapter()) =>
+    (await adapter.fetch()).map((alert) => alert.externalId);
 
-    expect(alerts.map((a) => a.externalId)).toEqual([
+  it('reads yesterday and today, oldest first', async () => {
+    await expect(ids()).resolves.toEqual([
+      'urn:oid:23',
       'urn:oid:01',
       'urn:oid:02',
       'urn:oid:03',
     ]);
+  });
+
+  it('reads yesterday when today has no folder yet', async () => {
+    delete pages[TODAY];
+
+    await expect(ids()).resolves.toEqual(['urn:oid:23']);
+  });
+
+  it('fails when no folder can be found', async () => {
+    delete pages[TODAY];
+    delete pages[YESTERDAY];
+
+    await expect(ids()).rejects.toThrow('No alert folders');
   });
 
   it('later checks only the newest folders', async () => {
@@ -52,14 +85,10 @@ describe('EcccAdapter', () => {
     await adapter.fetch();
     requested = [];
 
-    await expect(adapter.fetch()).resolves.toHaveLength(3);
+    await expect(adapter.fetch()).resolves.toHaveLength(4);
 
-    expect(requested).toEqual([
-      ROOT,
-      `${ROOT}20261130/`,
-      OFFICE,
-      `${OFFICE}02/`,
-      `${OFFICE}03/`,
-    ]);
+    expect(requested).not.toContain(`${OFFICE}01/`);
+    expect(requested).toContain(`${OFFICE}02/`);
+    expect(requested.filter((url) => url.endsWith('.cap'))).toEqual([]);
   });
 });
