@@ -12,6 +12,11 @@ export interface RawAlert {
   message: string;
   guidance: string;
   issuedAt: string | number;
+  expiresAt?: string;
+  /** IDs of older alerts that this one replaces. */
+  replaces?: string[];
+  /** True if the alert has ended. */
+  cancelled?: boolean;
 }
 
 export interface SourceAdapter {
