@@ -4,6 +4,7 @@ import type {
 } from '../../../src/sources/source-adapter';
 import { InMemoryAlertStore } from '../../../src/alerts/in-memory-alert-store';
 import { Normalizer } from '../../../src/alerts/normalizer.service';
+import { QualityChecker } from '../../../src/quality/quality-checker.service';
 
 const raw: RawAlert = {
   externalId: 'abc',
@@ -23,7 +24,15 @@ function source(alerts: RawAlert[]): SourceAdapter {
 
 function setUp(...adapters: SourceAdapter[]) {
   const store = new InMemoryAlertStore();
-  return { store, normalizer: new Normalizer(adapters, store) };
+  // Gemini is not set up in these tests.
+  const checker = new QualityChecker({
+    findUnclear: () => Promise.resolve(undefined),
+  });
+  return {
+    store,
+    checker,
+    normalizer: new Normalizer(adapters, store, checker),
+  };
 }
 
 describe('Normalizer', () => {
@@ -79,6 +88,29 @@ describe('Normalizer', () => {
     await normalizer.ingest();
 
     await expect(store.findLatest(10)).resolves.toHaveLength(1);
+  });
+
+  it('adds a quality report to a new alert', async () => {
+    const { store, normalizer } = setUp(source([raw]));
+
+    await normalizer.ingest();
+
+    const [alert] = await store.findLatest(10);
+    expect(alert.qualityReport?.missing).toEqual(['guidance']);
+  });
+
+  it('saves all alerts before checking their quality', async () => {
+    const second = { ...raw, externalId: 'def' };
+    const { store, checker, normalizer } = setUp(source([raw, second]));
+    const savedAtCheck: number[] = [];
+    jest.spyOn(checker, 'check').mockImplementation(async () => {
+      savedAtCheck.push((await store.findLatest(10)).length);
+      return { missing: [], confusing: [], usedGemini: false };
+    });
+
+    await normalizer.ingest();
+
+    expect(savedAtCheck).toEqual([2, 2]);
   });
 
   it('skips an invalid alert and saves the rest', async () => {

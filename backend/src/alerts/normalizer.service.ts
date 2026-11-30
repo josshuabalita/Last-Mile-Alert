@@ -6,6 +6,7 @@ import {
   OnModuleDestroy,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import { QualityChecker } from '../quality/quality-checker.service';
 import { SOURCE_ADAPTERS } from '../sources/source-adapter';
 import type { RawAlert, SourceAdapter } from '../sources/source-adapter';
 import type { Alert } from './alert';
@@ -22,6 +23,7 @@ export class Normalizer implements OnApplicationBootstrap, OnModuleDestroy {
   constructor(
     @Inject(SOURCE_ADAPTERS) private readonly adapters: SourceAdapter[],
     private readonly store: AlertStore,
+    private readonly qualityChecker: QualityChecker,
   ) {}
 
   onApplicationBootstrap() {
@@ -66,24 +68,32 @@ export class Normalizer implements OnApplicationBootstrap, OnModuleDestroy {
   /** A failing source is logged and does not stop the others. */
   private async ingestFrom(adapter: SourceAdapter): Promise<void> {
     try {
+      const added: Alert[] = [];
       for (const raw of await adapter.fetch()) {
-        await this.saveIfNew(raw);
+        const alert = await this.saveIfNew(raw);
+        if (alert) added.push(alert);
+      }
+      // Checked after saving, so a slow check does not hide alerts.
+      for (const alert of added) {
+        const qualityReport = await this.qualityChecker.check(alert);
+        await this.store.save({ ...alert, qualityReport });
       }
     } catch (error) {
       this.logger.warn(`${adapter.name} failed: ${String(error)}`);
     }
   }
 
-  private async saveIfNew(raw: RawAlert): Promise<void> {
+  /** Returns the alert if it was new and valid. */
+  private async saveIfNew(raw: RawAlert): Promise<Alert | undefined> {
     let alert: Alert;
     try {
       alert = this.normalize(raw);
     } catch (error) {
       this.logger.warn(String(error));
-      return;
+      return undefined;
     }
-    if (!(await this.isDuplicate(alert))) {
-      await this.store.save(alert);
-    }
+    if (await this.isDuplicate(alert)) return undefined;
+    await this.store.save(alert);
+    return alert;
   }
 }

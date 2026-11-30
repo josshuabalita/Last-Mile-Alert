@@ -5,6 +5,7 @@ import { App } from 'supertest/types';
 import { AppModule } from '../../src/app.module';
 import { Normalizer } from '../../src/alerts/normalizer.service';
 import type { Alert } from '../../src/alerts/alert';
+import { ClarityModel } from '../../src/quality/clarity-model';
 
 const feed = {
   features: [
@@ -21,7 +22,7 @@ const feed = {
   ],
 };
 
-// Runs the USGS adapter, normalizer and API together, with a fake feed.
+// Runs the whole backend with a fake feed and a fake Gemini.
 describe('Alerts (e2e)', () => {
   let app: INestApplication<App>;
 
@@ -33,7 +34,10 @@ describe('Alerts (e2e)', () => {
       );
     const moduleFixture = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(ClarityModel)
+      .useValue({ findUnclear: () => Promise.resolve(['Unclear place']) })
+      .compile();
 
     app = moduleFixture.createNestApplication();
     await app.init();
@@ -50,7 +54,15 @@ describe('Alerts (e2e)', () => {
     const alerts = list.body as Alert[];
 
     expect(alerts).toHaveLength(1);
-    expect(alerts[0]).toMatchObject({ source: 'USGS', severity: 'Severe' });
+    expect(alerts[0]).toMatchObject({
+      source: 'USGS',
+      severity: 'Severe',
+      qualityReport: {
+        missing: ['guidance'],
+        confusing: ['Unclear place'],
+        usedGemini: true,
+      },
+    });
 
     await request(app.getHttpServer())
       .get(`/alerts/${alerts[0].id}`)
