@@ -1,4 +1,5 @@
-import { Module } from '@nestjs/common';
+import { Inject, Module, OnModuleDestroy } from '@nestjs/common';
+import { ResilientAdapter } from './resilient.adapter';
 import { SOURCE_ADAPTERS } from './source-adapter';
 import { UsgsAdapter } from './usgs.adapter';
 
@@ -8,10 +9,18 @@ import { UsgsAdapter } from './usgs.adapter';
     {
       // Add new feed adapters to this list.
       provide: SOURCE_ADAPTERS,
-      useFactory: (usgs: UsgsAdapter) => [usgs],
+      useFactory: (usgs: UsgsAdapter) => [new ResilientAdapter(usgs)],
       inject: [UsgsAdapter],
     },
   ],
   exports: [SOURCE_ADAPTERS],
 })
-export class SourcesModule {}
+export class SourcesModule implements OnModuleDestroy {
+  constructor(
+    @Inject(SOURCE_ADAPTERS) private readonly adapters: ResilientAdapter[],
+  ) {}
+
+  onModuleDestroy() {
+    this.adapters.forEach((adapter) => adapter.shutdown());
+  }
+}
