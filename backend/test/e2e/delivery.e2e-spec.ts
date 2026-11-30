@@ -8,6 +8,8 @@ import { Normalizer } from '../../src/alerts/normalizer.service';
 import type { DeliveryAttempt } from '../../src/delivery/delivery-attempt';
 import { DELIVERY_OPTIONS } from '../../src/delivery/delivery-options';
 import { ClarityModel } from '../../src/quality/clarity-model';
+import { SOURCE_ADAPTERS } from '../../src/sources/source-adapter';
+import { UsgsAdapter } from '../../src/sources/usgs.adapter';
 
 const quake = {
   id: 'us6000uei4',
@@ -30,6 +32,8 @@ describe('Delivery (e2e)', () => {
     const moduleFixture = await Test.createTestingModule({
       imports: [AppModule],
     })
+      .overrideProvider(SOURCE_ADAPTERS)
+      .useValue([new UsgsAdapter()])
       .overrideProvider(ClarityModel)
       .useValue({ findUnclear: () => Promise.resolve([]) })
       .overrideProvider(DELIVERY_OPTIONS)

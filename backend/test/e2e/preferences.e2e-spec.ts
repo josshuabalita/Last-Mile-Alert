@@ -5,6 +5,8 @@ import { App } from 'supertest/types';
 import { AppModule } from '../../src/app.module';
 import { Normalizer } from '../../src/alerts/normalizer.service';
 import { ClarityModel } from '../../src/quality/clarity-model';
+import { SOURCE_ADAPTERS } from '../../src/sources/source-adapter';
+import { UsgsAdapter } from '../../src/sources/usgs.adapter';
 
 const feed = {
   features: [
@@ -35,6 +37,8 @@ describe('Preferences (e2e)', () => {
     const moduleFixture = await Test.createTestingModule({
       imports: [AppModule],
     })
+      .overrideProvider(SOURCE_ADAPTERS)
+      .useValue([new UsgsAdapter()])
       .overrideProvider(ClarityModel)
       .useValue({ findUnclear: () => Promise.resolve([]) })
       .compile();
