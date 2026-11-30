@@ -2,11 +2,13 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   NotFoundException,
   Param,
   Post,
   Put,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
 import type { Alert } from '../alerts/alert';
 import { AlertStore } from '../alerts/alert-store';
@@ -28,7 +30,18 @@ export class DashboardController {
     private readonly users: UserStore,
     private readonly relevanceFilter: RelevanceFilter,
     private readonly deliveries: DeliveryLog,
+    private readonly config: ConfigService,
   ) {}
+
+  /** The browser needs this key to subscribe to web push. */
+  @Get('push/public-key')
+  getPushPublicKey(): { publicKey: string } {
+    const publicKey = this.config.get<string>('VAPID_PUBLIC_KEY');
+    if (!publicKey) {
+      throw new NotFoundException('Web push is not set up');
+    }
+    return { publicKey };
+  }
 
   @Get('alerts')
   getLatestAlerts(): Promise<Alert[]> {
@@ -69,6 +82,17 @@ export class DashboardController {
     const preference = parsePreference(body);
     await this.users.save({ ...user, preference });
     return preference;
+  }
+
+  @Put('users/:id/push-subscription')
+  @HttpCode(204)
+  async savePushSubscription(
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ): Promise<void> {
+    const user = await this.findUser(id);
+    const { pushSubscription } = parseContact({ pushSubscription: body });
+    await this.users.save({ ...user, pushSubscription });
   }
 
   /** The latest alerts that match this user's preferences. */
