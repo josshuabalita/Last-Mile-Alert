@@ -1,2 +1,3 @@
-// App tests use the in-memory queue, not the developer's Redis.
+// App tests use memory, not the developer's Redis or database.
 process.env.REDIS_URL = '';
+process.env.DATABASE_URL = '';

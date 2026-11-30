@@ -1,6 +1,6 @@
 import type { Alert } from './alert';
 
-/** Alert storage. PostgreSQL can replace the in-memory version later. */
+/** Alert storage, in PostgreSQL or memory. */
 export abstract class AlertStore {
   /** Saves the alert unless its external ID was seen before. */
   abstract addIfNew(alert: Alert): Promise<boolean>;
