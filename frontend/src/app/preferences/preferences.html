@@ -1,0 +1,55 @@
+<h2 class="page-title">Your preferences</h2>
+<p class="sub">Changes apply to new alerts right away.</p>
+
+@if (loading()) {
+  <p class="text-slate-600" role="status">Loading your preferences…</p>
+} @else if (error() && !form.dirty && !saved()) {
+  <div class="error-box" role="alert">
+    {{ error() }}
+    <button type="button" class="underline" (click)="load()">Try again</button>
+  </div>
+}
+
+@if (!loading()) {
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate class="space-y-4">
+    @if (session.contact(); as contact) {
+      <section class="card" aria-labelledby="contact-title">
+        <h3 id="contact-title" class="section-title">Your contact details</h3>
+        <dl class="grid grid-cols-[5rem_1fr] gap-y-1 text-sm">
+          @if (contact.email) {
+            <dt class="text-slate-600">Email</dt>
+            <dd>{{ contact.email }}</dd>
+          }
+          @if (contact.phone) {
+            <dt class="text-slate-600">Phone</dt>
+            <dd>{{ contact.phone }}</dd>
+          }
+        </dl>
+        <p class="hint mt-2">Email and phone cannot be changed after sign up.</p>
+      </section>
+    }
+
+    <app-preference-fields [form]="form" />
+
+    <app-notifications />
+
+    @if (saved()) {
+      <p class="text-sm text-green-800" role="status">Your preferences were saved.</p>
+    }
+    @if (error() && (form.dirty || saved())) {
+      <p class="field-error" role="alert">{{ error() }}</p>
+    }
+
+    <div class="flex flex-wrap items-center gap-3">
+      <button class="btn" type="submit" [disabled]="saving()">
+        {{ saving() ? 'Saving…' : 'Save changes' }}
+      </button>
+      <button class="btn-secondary" type="button" (click)="cancel()" [disabled]="saving()">
+        Cancel
+      </button>
+      <a routerLink="/deliveries" class="ml-auto text-sm text-blue-800 underline">
+        View delivery history
+      </a>
+    </div>
+  </form>
+}

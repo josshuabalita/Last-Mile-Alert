@@ -1,0 +1,91 @@
+import { Component, input, signal } from '@angular/core';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { MIN_SEVERITIES } from '../core/models';
+import {
+  COMMON_TYPES,
+  MAX_RADIUS_KM,
+  MAX_TYPES,
+  MIN_RADIUS_KM,
+  PreferenceForm,
+} from '../core/preference-form';
+
+/**
+ * Location, radius, severity and alert types. Used by both the sign up and
+ * the preferences page, so the two always ask for the same things.
+ */
+@Component({
+  selector: 'app-preference-fields',
+  imports: [ReactiveFormsModule],
+  templateUrl: './preference-fields.html',
+})
+export class PreferenceFields {
+  readonly form = input.required<PreferenceForm>();
+
+  protected readonly severities = MIN_SEVERITIES;
+  protected readonly minRadius = MIN_RADIUS_KM;
+  protected readonly maxRadius = MAX_RADIUS_KM;
+  protected readonly maxTypes = MAX_TYPES;
+  protected readonly locating = signal(false);
+  protected readonly locationError = signal('');
+  protected readonly customType = new FormControl('', { nonNullable: true });
+
+  /** The common types, plus anything else the user has already chosen. */
+  protected typeOptions(): string[] {
+    const chosen = this.form().controls.alertTypes.value;
+    return [...COMMON_TYPES, ...chosen.filter((type) => !COMMON_TYPES.includes(type))];
+  }
+
+  protected isSelected(type: string): boolean {
+    return this.form().controls.alertTypes.value.includes(type);
+  }
+
+  protected toggleType(type: string): void {
+    const control = this.form().controls.alertTypes;
+    const current = control.value;
+    control.setValue(
+      current.includes(type) ? current.filter((t) => t !== type) : [...current, type],
+    );
+    control.markAsDirty();
+  }
+
+  protected addCustomType(event?: Event): void {
+    event?.preventDefault();
+    const type = this.customType.value.trim().toLowerCase();
+    if (!type) return;
+    if (!this.isSelected(type)) this.toggleType(type);
+    this.customType.setValue('');
+  }
+
+  protected showError(name: 'longitude' | 'latitude' | 'radiusKm'): boolean {
+    const control = this.form().controls[name];
+    return control.invalid && (control.touched || control.dirty);
+  }
+
+  protected useMyLocation(): void {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      this.locationError.set(
+        'Your browser cannot share its location. Enter the coordinates instead.',
+      );
+      return;
+    }
+    this.locationError.set('');
+    this.locating.set(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const form = this.form();
+        form.controls.longitude.setValue(round(position.coords.longitude));
+        form.controls.latitude.setValue(round(position.coords.latitude));
+        form.markAsDirty();
+        this.locating.set(false);
+      },
+      () => {
+        this.locationError.set('Could not get your location. Enter the coordinates instead.');
+        this.locating.set(false);
+      },
+    );
+  }
+}
+
+function round(value: number): number {
+  return Math.round(value * 10000) / 10000;
+}

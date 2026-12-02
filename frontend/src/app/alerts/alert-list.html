@@ -1,0 +1,83 @@
+<div class="flex flex-wrap items-end justify-between gap-3">
+  <div>
+    <h2 class="page-title">Latest alerts</h2>
+    <p class="sub">Newest first.</p>
+  </div>
+  <button type="button" class="btn-secondary" (click)="load()" [disabled]="loading()">
+    {{ loading() ? 'Loading…' : 'Refresh' }}
+  </button>
+</div>
+
+@if (!connection.online()) {
+  <div class="notice" role="status">
+    <strong>You are offline.</strong> Showing alerts saved on this device.
+    @if (savedAt()) {
+      Last updated {{ formatTime(savedAt()!.toISOString()) }}.
+    }
+  </div>
+}
+
+<div class="mb-4 flex" role="group" aria-label="Which alerts to show">
+  <button
+    type="button"
+    class="tab rounded-l-md"
+    [class.tab-on]="tab() === 'mine'"
+    [attr.aria-pressed]="tab() === 'mine'"
+    (click)="select('mine')"
+  >
+    My alerts
+  </button>
+  <button
+    type="button"
+    class="tab -ml-px rounded-r-md"
+    [class.tab-on]="tab() === 'all'"
+    [attr.aria-pressed]="tab() === 'all'"
+    (click)="select('all')"
+  >
+    All alerts
+  </button>
+</div>
+
+@if (error()) {
+  <div class="error-box" role="alert">
+    {{ error() }}
+    <button type="button" class="underline" (click)="load()">Try again</button>
+  </div>
+}
+
+@if (loading() && alerts().length === 0 && !error()) {
+  <p class="text-slate-600" role="status">Loading alerts…</p>
+} @else if (alerts().length === 0 && !error()) {
+  <p class="card text-slate-700">
+    @if (tab() === 'mine') {
+      No alerts match your preferences right now. Switch to All alerts to see everything.
+    } @else {
+      No alerts right now.
+    }
+  </p>
+} @else {
+  <ul class="space-y-2">
+    @for (alert of alerts(); track alert.id) {
+      <li>
+        <a
+          [routerLink]="['/alerts', alert.id]"
+          class="row"
+          [class]="'row ' + style(alert.severity).edge"
+        >
+          <div class="min-w-0 flex-1">
+            <p class="font-semibold text-slate-900">{{ alert.hazard }}</p>
+            <p class="text-xs text-slate-600">
+              {{ alert.source }} • {{ alert.type }} • {{ formatTime(alert.issuedAt) }}
+            </p>
+          </div>
+          <span class="flag" [class]="'flag ' + flagStyle[flag(alert).tone]">
+            {{ flag(alert).label }}
+          </span>
+          <span class="pill" [class]="'pill ' + style(alert.severity).pill">
+            {{ alert.severity }}
+          </span>
+        </a>
+      </li>
+    }
+  </ul>
+}

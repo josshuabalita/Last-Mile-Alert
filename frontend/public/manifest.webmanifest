@@ -1,6 +1,6 @@
 {
-  "name": "frontend",
-  "short_name": "frontend",
+  "name": "Last Mile Alert",
+  "short_name": "Last Mile",
   "display": "standalone",
   "scope": "./",
   "start_url": "./",

@@ -1,0 +1,41 @@
+<section class="card" aria-labelledby="notify-title">
+  <h3 id="notify-title" class="section-title">Browser notifications</h3>
+
+  @switch (state()) {
+    @case ('on') {
+      <p class="text-sm text-green-800" role="status">Notifications are on for this browser.</p>
+    }
+    @case ('unavailable') {
+      <p class="text-sm text-slate-600">
+        Notifications are not available here. They work in the production build, in a browser that
+        supports them.
+      </p>
+    }
+    @default {
+      <button
+        type="button"
+        class="btn-secondary"
+        (click)="enable()"
+        [disabled]="state() === 'working'"
+      >
+        {{ state() === 'working' ? 'Turning on…' : 'Turn on notifications' }}
+      </button>
+      @switch (state()) {
+        @case ('denied') {
+          <p class="field-error" role="alert">
+            The browser blocked notifications. Allow them in the site settings, then try again.
+          </p>
+        }
+        @case ('not-set-up') {
+          <p class="field-error" role="alert">
+            Notifications are not set up on the server yet (the VAPID keys are missing).
+          </p>
+        }
+        @case ('error') {
+          <p class="field-error" role="alert">Could not turn on notifications. Please try again.</p>
+        }
+      }
+    }
+  }
+  <p class="hint mt-2">Alerts can also arrive by email or SMS.</p>
+</section>

@@ -1,0 +1,107 @@
+<a routerLink="/alerts" class="mb-3 inline-block text-sm text-blue-800 underline"
+  >← Back to alerts</a
+>
+
+@if (loading()) {
+  <p class="text-slate-600" role="status">Loading alert…</p>
+} @else if (gone()) {
+  <div class="card" role="alert">
+    <p class="font-semibold">This alert is no longer available.</p>
+    <p class="mt-1 text-sm text-slate-600">It may have been cancelled or replaced.</p>
+  </div>
+} @else if (error()) {
+  <div class="error-box" role="alert">
+    {{ error() }}
+    <button type="button" class="underline" (click)="load()">Try again</button>
+  </div>
+} @else if (alert(); as a) {
+  <div class="mb-4 flex flex-wrap items-center gap-3">
+    <h2 class="page-title !mb-0">{{ a.hazard }}</h2>
+    <span class="pill" [class]="'pill ' + style(a.severity).pill">{{ a.severity }}</span>
+  </div>
+
+  <div class="grid gap-4 md:grid-cols-[3fr_2fr]">
+    <div class="space-y-4">
+      <section class="card" aria-labelledby="message-title">
+        <h3 id="message-title" class="section-title">Message</h3>
+        <p class="message">{{ a.message }}</p>
+      </section>
+
+      <section class="card" aria-labelledby="guidance-title">
+        <h3 id="guidance-title" class="section-title">Guidance</h3>
+        @if (a.guidance) {
+          <p class="message">{{ a.guidance }}</p>
+        } @else if (guidanceMissing()) {
+          <p class="flag-block">
+            No guidance was found in this alert. Check local sources for what to do.
+          </p>
+        } @else {
+          <p class="text-sm text-slate-600">
+            This alert has no separate guidance section. Any advice is part of the message.
+          </p>
+        }
+      </section>
+    </div>
+
+    <div class="space-y-4">
+      <section class="card" aria-labelledby="details-title">
+        <h3 id="details-title" class="section-title">Details</h3>
+        <dl class="grid grid-cols-[5rem_1fr] gap-y-1 text-sm">
+          <dt class="text-slate-600">Source</dt>
+          <dd>{{ a.source }}</dd>
+          <dt class="text-slate-600">Type</dt>
+          <dd>{{ a.type }}</dd>
+          <dt class="text-slate-600">Issued</dt>
+          <dd>{{ formatTime(a.issuedAt) }}</dd>
+          @if (a.expiresAt) {
+            <dt class="text-slate-600">Expires</dt>
+            <dd>{{ formatTime(a.expiresAt) }}</dd>
+          }
+        </dl>
+        @if (shape(); as path) {
+          <svg
+            class="mt-3 w-full rounded-md border border-slate-300 bg-slate-50"
+            [attr.viewBox]="'0 0 ' + mapWidth + ' ' + mapHeight"
+            role="img"
+            aria-label="Outline of the area this alert covers"
+          >
+            <path [attr.d]="path" fill="#1e40af33" stroke="#1e40af" stroke-width="1.5" />
+          </svg>
+        }
+      </section>
+
+      <section class="card" aria-labelledby="quality-title">
+        <h3 id="quality-title" class="section-title">Quality report</h3>
+        @if (a.qualityReport; as report) {
+          <p class="mb-2 text-xs text-slate-600">
+            {{ report.usedGemini ? 'Checked with Gemini' : 'Checked with rules only' }}
+          </p>
+          <p class="text-sm font-semibold">Missing</p>
+          @if (report.missing.length) {
+            <ul class="mb-2 ml-5 list-disc text-sm">
+              @for (item of report.missing; track item) {
+                <li>{{ item }}</li>
+              }
+            </ul>
+          } @else {
+            <p class="mb-2 text-sm text-slate-600">Nothing important is missing.</p>
+          }
+          <p class="text-sm font-semibold">Confusing</p>
+          @if (report.confusing.length) {
+            <ul class="ml-5 list-disc text-sm">
+              @for (item of report.confusing; track item) {
+                <li>{{ item }}</li>
+              }
+            </ul>
+          } @else {
+            <p class="text-sm text-slate-600">Nothing confusing was found.</p>
+          }
+        } @else {
+          <p class="text-sm text-slate-600">
+            The quality check is still running. Open this alert again in a moment.
+          </p>
+        }
+      </section>
+    </div>
+  </div>
+}

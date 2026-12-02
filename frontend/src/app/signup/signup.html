@@ -1,0 +1,64 @@
+<h2 class="page-title">Sign up for alerts</h2>
+<p class="sub">Tell us where you are and what matters to you. We only send alerts that fit.</p>
+
+@if (expired) {
+  <div class="notice" role="status">
+    We could not find your saved sign-up on the server. Please sign up again.
+  </div>
+}
+
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate class="space-y-4">
+  <section class="card" aria-labelledby="contact-title">
+    <h3 id="contact-title" class="section-title">
+      How to reach you <span class="hint">email or phone, or both</span>
+    </h3>
+    <div class="grid gap-3 sm:grid-cols-2">
+      <div>
+        <label class="label" for="signup-email">Email</label>
+        <input
+          id="signup-email"
+          class="input"
+          type="email"
+          autocomplete="email"
+          formControlName="email"
+          placeholder="you@example.com"
+        />
+        @if (form.controls.email.invalid && form.controls.email.touched) {
+          <p class="field-error">Enter a valid email address.</p>
+        }
+      </div>
+      <div>
+        <label class="label" for="signup-phone">
+          Phone <span class="hint">SMS is simulated</span>
+        </label>
+        <input
+          id="signup-phone"
+          class="input"
+          type="tel"
+          autocomplete="tel"
+          formControlName="phone"
+          placeholder="+1 403 555 0100"
+        />
+        @if (form.controls.phone.invalid && form.controls.phone.touched) {
+          <p class="field-error">Enter a valid phone number, like +1 403 555 0100.</p>
+        }
+      </div>
+    </div>
+    @if (showContactError()) {
+      <p class="field-error" role="alert">Enter an email, a phone number, or both.</p>
+    }
+  </section>
+
+  <app-preference-fields [form]="form.controls.preference" />
+
+  @if (error()) {
+    <p class="field-error" role="alert">{{ error() }}</p>
+  }
+
+  <div class="flex flex-wrap items-center gap-3">
+    <button class="btn" type="submit" [disabled]="submitting()">
+      {{ submitting() ? 'Signing up…' : 'Sign up' }}
+    </button>
+    <span class="hint">Your email and phone cannot be changed later.</span>
+  </div>
+</form>

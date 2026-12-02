@@ -1,7 +1,40 @@
-<header class="border-b border-slate-200 bg-white px-4 py-3">
-  <h1 class="text-xl font-semibold text-slate-900">Last Mile Alert</h1>
+<header class="border-b border-slate-200 bg-white">
+  <div class="mx-auto flex max-w-4xl flex-wrap items-center gap-x-6 gap-y-1 px-4">
+    <h1 class="py-3 text-xl font-semibold text-blue-900">Last Mile Alert</h1>
+
+    @if (session.isSignedIn()) {
+      <nav class="flex gap-5" aria-label="Main">
+        <a
+          routerLink="/alerts"
+          routerLinkActive="border-blue-800 font-semibold text-blue-900"
+          class="border-b-4 border-transparent py-3 text-slate-600"
+        >
+          Alerts
+        </a>
+        <a
+          routerLink="/preferences"
+          routerLinkActive="border-blue-800 font-semibold text-blue-900"
+          class="border-b-4 border-transparent py-3 text-slate-600"
+        >
+          Preferences
+        </a>
+      </nav>
+    }
+
+    <span
+      class="ml-auto rounded-full border px-3 py-0.5 text-xs"
+      [class]="
+        connection.online()
+          ? 'border-green-300 bg-green-50 text-green-800'
+          : 'border-amber-400 bg-amber-50 text-amber-900'
+      "
+      role="status"
+    >
+      {{ connection.online() ? 'Online' : 'Offline' }}
+    </span>
+  </div>
 </header>
 
-<main class="mx-auto max-w-3xl p-4">
+<main class="mx-auto max-w-4xl p-4">
   <router-outlet />
 </main>
