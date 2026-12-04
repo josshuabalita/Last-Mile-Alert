@@ -15,3 +15,7 @@ coverage/
 ~$*
 .DS_Store
 Thumbs.db
+
+# Presentation slides
+docs/docs/SlideDeck.html
+.vscode/
