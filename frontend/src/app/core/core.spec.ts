@@ -5,7 +5,7 @@ import { NonNullableFormBuilder } from '@angular/forms';
 import { Api } from './api';
 import { errorMessage, isNotFound } from './errors';
 import { alertTitle, formatTime, qualityFlag, severityStyle, shortTime } from './format';
-import { areaPath, distanceKm } from './geo';
+import { distanceKm } from './geo';
 import type { Preference } from './models';
 import { createPreferenceForm, fillPreferenceForm, toPreference } from './preference-form';
 import { Session } from './session';
@@ -47,37 +47,6 @@ describe('format helpers', () => {
 
   it('falls back to the Unknown style for a severity it does not know', () => {
     expect(severityStyle('Strange' as never)).toBe(severityStyle('Unknown'));
-  });
-});
-
-describe('areaPath', () => {
-  const square = [
-    [
-      [-113, 49],
-      [-112, 49],
-      [-112, 50],
-      [-113, 50],
-      [-113, 49],
-    ],
-  ];
-
-  it('draws a polygon inside the box', () => {
-    const path = areaPath({ type: 'Polygon', coordinates: square }, 300, 160)!;
-    expect(path.startsWith('M')).toBe(true);
-    expect(path.endsWith('Z')).toBe(true);
-    const numbers = path.match(/-?\d+(\.\d+)?/g)!.map(Number);
-    expect(numbers.every((n) => n >= 0 && n <= 300)).toBe(true);
-  });
-
-  it('draws every polygon of a multipolygon', () => {
-    const path = areaPath({ type: 'MultiPolygon', coordinates: [square, square] }, 300, 160)!;
-    expect(path.match(/M/g)).toHaveLength(2);
-  });
-
-  it('returns null when there is nothing to draw', () => {
-    expect(areaPath({ type: 'Point', coordinates: [-112, 49] }, 300, 160)).toBeNull();
-    expect(areaPath(undefined, 300, 160)).toBeNull();
-    expect(areaPath({ type: 'Polygon' }, 300, 160)).toBeNull();
   });
 });
 

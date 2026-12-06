@@ -3,17 +3,18 @@ import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, map, of } from 'rxjs';
 import { Api } from '../core/api';
 import { errorMessage, isNotFound } from '../core/errors';
-import { formatTime, severityStyle } from '../core/format';
-import { areaPath } from '../core/geo';
-import type { Alert } from '../core/models';
+import { alertTitle, formatTime, severityStyle } from '../core/format';
+import { distanceKm } from '../core/geo';
+import type { Alert, Point } from '../core/models';
 import { Session } from '../core/session';
+import { AlertMap } from './alert-map';
 
-const MAP_WIDTH = 300;
-const MAP_HEIGHT = 160;
+/** Longer lists of areas start folded. */
+const LONG_AREA = 120;
 
 @Component({
   selector: 'app-alert-details',
-  imports: [RouterLink],
+  imports: [RouterLink, AlertMap],
   templateUrl: './alert-details.html',
 })
 export class AlertDetails {
@@ -28,17 +29,30 @@ export class AlertDetails {
   protected readonly gone = signal(false);
 
   protected readonly formatTime = formatTime;
+  protected readonly title = alertTitle;
   protected readonly style = severityStyle;
-  protected readonly mapWidth = MAP_WIDTH;
-  protected readonly mapHeight = MAP_HEIGHT;
+  protected readonly longArea = LONG_AREA;
+  protected readonly allAreas = signal(false);
+  protected readonly home = signal<Point | null>(null);
 
-  protected readonly shape = computed(() => areaPath(this.alert()?.area, MAP_WIDTH, MAP_HEIGHT));
+  protected readonly hasArea = computed(() => {
+    const area = this.alert()?.area;
+    return !!area && distanceKm([0, 0], area) !== null;
+  });
 
   protected readonly guidanceMissing = computed(
     () => this.alert()?.qualityReport?.missing.includes('guidance') ?? false,
   );
 
   constructor() {
+    // Marks the user on the map. A failure only leaves the mark off.
+    const userId = this.session.userId();
+    if (userId) {
+      this.api.preference(userId).subscribe({
+        next: (preference) => this.home.set(preference.location),
+        error: () => {},
+      });
+    }
     effect(() => {
       const id = this.id();
       untracked(() => this.load(id));

@@ -182,6 +182,7 @@ describe('AlertDetails', () => {
   let http: HttpTestingController;
 
   function setup() {
+    localStorage.clear();
     TestBed.configureTestingModule({
       imports: [AlertDetails],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
@@ -248,7 +249,7 @@ describe('AlertDetails', () => {
     expect(page.textContent).not.toContain('Expires');
   });
 
-  it('draws the area when it is a polygon', () => {
+  it('maps the area when it is a polygon', () => {
     const { fixture, page } = setup();
     const ring = [
       [-113, 49],
@@ -260,7 +261,7 @@ describe('AlertDetails', () => {
       .expectOne('http://localhost:3000/alerts/a1')
       .flush(makeAlert({ area: { type: 'Polygon', coordinates: [ring] } }));
     fixture.detectChanges();
-    expect(page.querySelector('svg path')).not.toBeNull();
+    expect(page.querySelector('app-alert-map .leaflet-pane')).not.toBeNull();
   });
 
   it('uses a saved list when the alert cannot be fetched', () => {

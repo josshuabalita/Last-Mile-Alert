@@ -1,5 +1,4 @@
 import { Routes } from '@angular/router';
-import { AlertDetails } from './alerts/alert-details';
 import { AlertList } from './alerts/alert-list';
 import { requireUser } from './core/guards';
 import { Preferences } from './preferences/preferences';
@@ -16,7 +15,7 @@ export const routes: Routes = [
   },
   {
     path: 'alerts/:id',
-    component: AlertDetails,
+    loadComponent: () => import('./alerts/alert-details').then((m) => m.AlertDetails),
     canActivate: [requireUser],
     title: 'Alert details - Last Mile Alert',
   },
