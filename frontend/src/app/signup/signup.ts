@@ -17,7 +17,6 @@ import { PreferenceFields } from '../preferences/preference-fields';
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE = /^\+?[0-9 ()-]{7,20}$/;
 
-/** The backend needs an email, a phone number, or both. */
 function needsContact(group: AbstractControl): ValidationErrors | null {
   const { email, phone } = group.value as { email: string; phone: string };
   return email.trim() || phone.trim() ? null : { contact: true };

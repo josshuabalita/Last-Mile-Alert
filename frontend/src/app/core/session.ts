@@ -3,17 +3,11 @@ import { Injectable, computed, signal } from '@angular/core';
 const USER_KEY = 'lastMile.userId';
 const CONTACT_KEY = 'lastMile.contact';
 
-/** What the user typed at sign up. The API never sends it back. */
 export interface SavedContact {
   email?: string;
   phone?: string;
 }
 
-/**
- * Remembers who is using this browser. There is no login, so the user ID the
- * backend gave at sign up is the only thing needed. Storage can be blocked or
- * empty (private windows), so every access is guarded.
- */
 @Injectable({ providedIn: 'root' })
 export class Session {
   private readonly id = signal<string | null>(read(USER_KEY));
@@ -30,7 +24,6 @@ export class Session {
     write(CONTACT_KEY, JSON.stringify(contact));
   }
 
-  /** Forgets the user, for example when the backend no longer knows the ID. */
   clear(): void {
     this.id.set(null);
     this.savedContact.set(null);

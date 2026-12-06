@@ -2,7 +2,6 @@ import type { Area } from './models';
 
 type Position = [number, number];
 
-/** Most points drawn per ring. Larger shapes are thinned out. */
 const MAX_POINTS = 300;
 
 function isPosition(value: unknown): value is Position {
@@ -29,11 +28,6 @@ function ringsOf(area: Area): Position[][] {
   return rings.filter((ring) => ring.length >= 3);
 }
 
-/**
- * Turns an alert area into an SVG path that fits a box, so the details page
- * can show the shape without a map library. Returns null when there is
- * nothing drawable (for example a Point).
- */
 export function areaPath(area: Area | undefined, width: number, height: number): string | null {
   if (!area) return null;
   const rings = ringsOf(area);
@@ -47,7 +41,6 @@ export function areaPath(area: Area | undefined, width: number, height: number):
   const minLat = Math.min(...lats);
   const maxLat = Math.max(...lats);
 
-  // Squash longitude so the shape is not stretched away from the equator.
   const xScale = Math.cos((((minLat + maxLat) / 2) * Math.PI) / 180);
   const spanX = Math.max((maxLon - minLon) * xScale, 1e-9);
   const spanY = Math.max(maxLat - minLat, 1e-9);

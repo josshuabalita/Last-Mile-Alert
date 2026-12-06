@@ -1,17 +1,14 @@
-/** Shapes of the data the backend API sends and receives (see the API guide). */
 
 export type Severity = 'Extreme' | 'Severe' | 'Moderate' | 'Minor' | 'Unknown';
 export type MinSeverity = Exclude<Severity, 'Unknown'>;
 
 export const MIN_SEVERITIES: MinSeverity[] = ['Minor', 'Moderate', 'Severe', 'Extreme'];
 
-/** Coordinates are longitude first, then latitude. */
 export interface Point {
   type: 'Point';
   coordinates: [number, number];
 }
 
-/** A GeoJSON shape. Only Polygon and MultiPolygon are drawn. */
 export interface Area {
   type: string;
   coordinates?: unknown;
@@ -34,9 +31,7 @@ export interface Alert {
   message: string;
   guidance: string;
   issuedAt: string;
-  /** Optional. */
   expiresAt?: string;
-  /** Arrives shortly after the alert, so it can be missing. */
   qualityReport?: QualityReport;
 }
 
@@ -44,7 +39,6 @@ export interface Preference {
   location: Point;
   radiusKm: number;
   minSeverity: MinSeverity;
-  /** An empty list means all types. */
   alertTypes: string[];
 }
 

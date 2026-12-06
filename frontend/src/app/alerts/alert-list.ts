@@ -10,7 +10,6 @@ import { Session } from '../core/session';
 
 type Tab = 'mine' | 'all';
 
-/** How often the list checks for new alerts while the page is open. */
 const REFRESH_MS = 60_000;
 
 @Component({
@@ -35,7 +34,6 @@ export class AlertList {
   protected readonly flagStyle = FLAG_STYLE;
   protected readonly style = severityStyle;
 
-  /** Ignores an answer that arrives after the user switched tabs. */
   private request = 0;
 
   constructor() {
@@ -69,7 +67,6 @@ export class AlertList {
       error: (err: unknown) => {
         if (id !== this.request) return;
         if (isNotFound(err) && this.tab() === 'mine') {
-          // The backend does not know this user any more, for example after a reset.
           this.session.clear();
           this.router.navigate(['/signup'], { queryParams: { expired: 1 } });
           return;

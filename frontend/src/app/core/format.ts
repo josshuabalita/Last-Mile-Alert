@@ -2,14 +2,12 @@ import type { Alert, Severity } from './models';
 
 const formatter = new Intl.DateTimeFormat('en-CA', { dateStyle: 'medium', timeStyle: 'short' });
 
-/** Local date and time, or an empty string for a missing or invalid value. */
 export function formatTime(value: string | undefined): string {
   if (!value) return '';
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? '' : formatter.format(date);
 }
 
-/** Tailwind classes for each severity. The label is always written out too. */
 export const SEVERITY_STYLE: Record<Severity, { edge: string; pill: string }> = {
   Extreme: { edge: 'border-l-red-700', pill: 'bg-red-700 text-white border-red-700' },
   Severe: { edge: 'border-l-orange-600', pill: 'bg-orange-100 text-orange-900 border-orange-600' },
@@ -36,10 +34,6 @@ export const FLAG_STYLE: Record<QualityFlag['tone'], string> = {
   pending: 'bg-slate-100 text-slate-600 border-slate-300',
 };
 
-/**
- * One short quality label for the list. The report arrives shortly after the
- * alert, so it can be missing.
- */
 export function qualityFlag(alert: Pick<Alert, 'qualityReport'>): QualityFlag {
   const report = alert.qualityReport;
   if (!report) return { label: 'Quality check pending', tone: 'pending' };

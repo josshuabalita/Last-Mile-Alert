@@ -3,7 +3,6 @@ import { Injectable, inject } from '@angular/core';
 import { API_BASE } from './config';
 import type { Alert, DeliveryAttempt, Preference, SignUpBody } from './models';
 
-/** One method for each backend endpoint the dashboard uses. */
 @Injectable({ providedIn: 'root' })
 export class Api {
   private readonly http = inject(HttpClient);
@@ -29,7 +28,6 @@ export class Api {
     return this.http.get<Preference>(`${this.base}/users/${encodeURIComponent(userId)}/preference`);
   }
 
-  /** Replaces the preference. Send only the preference object. */
   savePreference(userId: string, preference: Preference) {
     return this.http.put<Preference>(
       `${this.base}/users/${encodeURIComponent(userId)}/preference`,

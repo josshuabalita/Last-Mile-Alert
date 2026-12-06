@@ -1,0 +1,233 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { Connection } from '../core/connection';
+import type { Alert } from '../core/models';
+import { Session } from '../core/session';
+import { AlertDetails } from './alert-details';
+import { AlertList } from './alert-list';
+
+function makeAlert(overrides: Partial<Alert> = {}): Alert {
+  return {
+    id: 'a1',
+    externalId: 'x1',
+    source: 'Environment Canada',
+    hazard: 'Wind warning',
+    type: 'wind',
+    severity: 'Severe',
+    area: { type: 'Point', coordinates: [-112, 49] },
+    message: 'Wind warning in effect.\nGusts up to 90 km/h.',
+    guidance: '',
+    issuedAt: '2026-11-30T21:35:07.000Z',
+    ...overrides,
+  };
+}
+
+const checked = { missing: [], confusing: [], usedGemini: true };
+
+describe('AlertList', () => {
+  let http: HttpTestingController;
+
+  function setup(online = true) {
+    localStorage.clear();
+    localStorage.setItem('lastMile.userId', 'u1');
+    TestBed.configureTestingModule({
+      imports: [AlertList],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: Connection, useValue: { online: signal(online) } },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(AlertList);
+    fixture.detectChanges();
+    return { fixture, page: fixture.nativeElement as HTMLElement };
+  }
+
+  afterEach(() => http.verify());
+
+  it('starts with the alerts that match the user', () => {
+    const { fixture, page } = setup();
+    http.expectOne('http://localhost:3000/users/u1/alerts').flush([
+      makeAlert({ qualityReport: checked }),
+      makeAlert({
+        id: 'a2',
+        hazard: 'Snowfall warning',
+        severity: 'Moderate',
+        qualityReport: { missing: ['guidance'], confusing: [], usedGemini: false },
+      }),
+      makeAlert({ id: 'a3', hazard: 'Earthquake', severity: 'Minor' }),
+    ]);
+    fixture.detectChanges();
+
+    const rows = page.querySelectorAll('li');
+    expect(rows).toHaveLength(3);
+    expect(rows[0].textContent).toContain('Wind warning');
+    expect(rows[0].textContent).toContain('Severe');
+    expect(rows[0].textContent).toContain('Quality checked');
+    expect(rows[1].textContent).toContain('Missing guidance');
+    expect(rows[2].textContent).toContain('Quality check pending');
+    expect(rows[0].querySelector('a')!.getAttribute('href')).toBe('/alerts/a1');
+  });
+
+  it('loads every alert from the All alerts tab', () => {
+    const { fixture, page } = setup();
+    http.expectOne('http://localhost:3000/users/u1/alerts').flush([]);
+    fixture.detectChanges();
+
+    page.querySelectorAll<HTMLButtonElement>('.tab')[1].click();
+    http.expectOne('http://localhost:3000/alerts').flush([makeAlert()]);
+    fixture.detectChanges();
+
+    expect(page.querySelectorAll('li')).toHaveLength(1);
+    expect(page.querySelectorAll('.tab')[1].getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('ignores a slow answer from the tab the user left', () => {
+    const { fixture, page } = setup();
+    const mine = http.expectOne('http://localhost:3000/users/u1/alerts');
+    page.querySelectorAll<HTMLButtonElement>('.tab')[1].click();
+    http.expectOne('http://localhost:3000/alerts').flush([makeAlert({ hazard: 'All tab alert' })]);
+    mine.flush([makeAlert({ hazard: 'Stale alert' })]);
+    fixture.detectChanges();
+
+    expect(page.textContent).toContain('All tab alert');
+    expect(page.textContent).not.toContain('Stale alert');
+  });
+
+  it('explains an empty list', () => {
+    const { fixture, page } = setup();
+    http.expectOne('http://localhost:3000/users/u1/alerts').flush([]);
+    fixture.detectChanges();
+    expect(page.textContent).toContain('No alerts match your preferences');
+  });
+
+  it('shows the offline notice', () => {
+    const { fixture, page } = setup(false);
+    http.expectOne('http://localhost:3000/users/u1/alerts').flush([makeAlert()]);
+    fixture.detectChanges();
+    expect(page.textContent).toContain('You are offline');
+    expect(page.querySelectorAll('li')).toHaveLength(1);
+  });
+
+  it('shows a try again message when the backend fails', () => {
+    const { fixture, page } = setup();
+    http
+      .expectOne('http://localhost:3000/users/u1/alerts')
+      .flush(null, { status: 500, statusText: 'Server Error' });
+    fixture.detectChanges();
+    expect(page.querySelector('[role="alert"]')!.textContent).toContain('try again');
+  });
+
+  it('asks the user to sign up again when the saved ID is unknown', () => {
+    const { fixture } = setup();
+    const router = TestBed.inject(Router);
+    const navigate = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+    http
+      .expectOne('http://localhost:3000/users/u1/alerts')
+      .flush(null, { status: 404, statusText: 'Not Found' });
+    fixture.detectChanges();
+
+    expect(TestBed.inject(Session).isSignedIn()).toBe(false);
+    expect(navigate).toHaveBeenCalledWith(['/signup'], { queryParams: { expired: 1 } });
+  });
+});
+
+describe('AlertDetails', () => {
+  let http: HttpTestingController;
+
+  function setup() {
+    TestBed.configureTestingModule({
+      imports: [AlertDetails],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    });
+    http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(AlertDetails);
+    fixture.componentRef.setInput('id', 'a1');
+    fixture.detectChanges();
+    return { fixture, page: fixture.nativeElement as HTMLElement };
+  }
+
+  afterEach(() => http.verify());
+
+  it('shows the message, details and quality report', () => {
+    const { fixture, page } = setup();
+    http.expectOne('http://localhost:3000/alerts/a1').flush(
+      makeAlert({
+        expiresAt: '2026-12-01T13:35:07.000Z',
+        qualityReport: { missing: [], confusing: ['"tonight" has no time'], usedGemini: true },
+      }),
+    );
+    fixture.detectChanges();
+
+    expect(page.querySelector('h2')!.textContent).toContain('Wind warning');
+    expect(page.querySelector('.message')!.textContent).toContain('Gusts up to 90 km/h.');
+    expect(page.textContent).toContain('Expires');
+    expect(page.textContent).toContain('Checked with Gemini');
+    expect(page.textContent).toContain('"tonight" has no time');
+  });
+
+  it('marks guidance missing only when the quality report says so', () => {
+    const { fixture, page } = setup();
+    http
+      .expectOne('http://localhost:3000/alerts/a1')
+      .flush(
+        makeAlert({ qualityReport: { missing: ['guidance'], confusing: [], usedGemini: false } }),
+      );
+    fixture.detectChanges();
+    expect(page.textContent).toContain('No guidance was found in this alert');
+  });
+
+  it('does not call guidance missing when the report did not flag it', () => {
+    const { fixture, page } = setup();
+    http.expectOne('http://localhost:3000/alerts/a1').flush(makeAlert({ qualityReport: checked }));
+    fixture.detectChanges();
+    expect(page.textContent).not.toContain('No guidance was found');
+    expect(page.textContent).toContain('Any advice is part of the message');
+  });
+
+  it('shows the guidance text when there is some', () => {
+    const { fixture, page } = setup();
+    http
+      .expectOne('http://localhost:3000/alerts/a1')
+      .flush(makeAlert({ guidance: 'Stay indoors.', qualityReport: checked }));
+    fixture.detectChanges();
+    expect(page.textContent).toContain('Stay indoors.');
+  });
+
+  it('copes with no quality report and no expiry time', () => {
+    const { fixture, page } = setup();
+    http.expectOne('http://localhost:3000/alerts/a1').flush(makeAlert());
+    fixture.detectChanges();
+    expect(page.textContent).toContain('quality check is still running');
+    expect(page.textContent).not.toContain('Expires');
+  });
+
+  it('draws the area when it is a polygon', () => {
+    const { fixture, page } = setup();
+    const ring = [
+      [-113, 49],
+      [-112, 49],
+      [-112, 50],
+      [-113, 49],
+    ];
+    http
+      .expectOne('http://localhost:3000/alerts/a1')
+      .flush(makeAlert({ area: { type: 'Polygon', coordinates: [ring] } }));
+    fixture.detectChanges();
+    expect(page.querySelector('svg path')).not.toBeNull();
+  });
+
+  it('says so when the alert no longer exists', () => {
+    const { fixture, page } = setup();
+    http
+      .expectOne('http://localhost:3000/alerts/a1')
+      .flush(null, { status: 404, statusText: 'Not Found' });
+    fixture.detectChanges();
+    expect(page.textContent).toContain('no longer available');
+  });
+});

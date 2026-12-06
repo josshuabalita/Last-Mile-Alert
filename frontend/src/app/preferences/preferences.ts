@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { Api } from '../core/api';
 import { errorMessage, isNotFound } from '../core/errors';
 import type { Preference } from '../core/models';
@@ -11,7 +11,7 @@ import { PreferenceFields } from './preference-fields';
 
 @Component({
   selector: 'app-preferences',
-  imports: [ReactiveFormsModule, RouterLink, PreferenceFields, Notifications],
+  imports: [ReactiveFormsModule, PreferenceFields, Notifications],
   templateUrl: './preferences.html',
 })
 export class Preferences {

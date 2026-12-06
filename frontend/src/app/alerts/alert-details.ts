@@ -17,7 +17,6 @@ const MAP_HEIGHT = 160;
 export class AlertDetails {
   private readonly api = inject(Api);
 
-  /** From the route, /alerts/:id. */
   readonly id = input.required<string>();
 
   protected readonly alert = signal<Alert | null>(null);
@@ -32,10 +31,6 @@ export class AlertDetails {
 
   protected readonly shape = computed(() => areaPath(this.alert()?.area, MAP_WIDTH, MAP_HEIGHT));
 
-  /**
-   * Guidance counts as missing only when the quality report says so, because
-   * the advice is often written inside the message.
-   */
   protected readonly guidanceMissing = computed(
     () => this.alert()?.qualityReport?.missing.includes('guidance') ?? false,
   );

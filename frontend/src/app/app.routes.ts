@@ -2,7 +2,6 @@ import { Routes } from '@angular/router';
 import { AlertDetails } from './alerts/alert-details';
 import { AlertList } from './alerts/alert-list';
 import { requireUser } from './core/guards';
-import { Deliveries } from './deliveries/deliveries';
 import { Preferences } from './preferences/preferences';
 import { Signup } from './signup/signup';
 
@@ -26,12 +25,6 @@ export const routes: Routes = [
     component: Preferences,
     canActivate: [requireUser],
     title: 'Preferences - Last Mile Alert',
-  },
-  {
-    path: 'deliveries',
-    component: Deliveries,
-    canActivate: [requireUser],
-    title: 'Delivery history - Last Mile Alert',
   },
   { path: '**', redirectTo: 'alerts' },
 ];
