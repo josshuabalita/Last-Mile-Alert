@@ -62,7 +62,9 @@ describe('delivery channels', () => {
       expect.objectContaining({
         to: 'user@example.com',
         subject: 'Severe alert: Wildfire',
-        text: 'Fire near town\nLeave now\nSource: Test',
+        text: expect.stringMatching(
+          /Issued: .+[\s\S]+Guidance: Leave now[\s\S]+Message: Fire near town[\s\S]+Source: Test/,
+        ) as string,
       }),
     );
   });

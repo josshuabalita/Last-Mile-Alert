@@ -27,3 +27,26 @@ export function alertText(alert: Alert): string {
     .filter(Boolean)
     .join('\n');
 }
+
+/** The same details as the alert page, since email has room. */
+export function emailText(alert: Alert): string {
+  const time = (date: Date | string) =>
+    new Date(date).toLocaleString('en-CA', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    });
+  const missing = alert.qualityReport?.missing ?? [];
+  return [
+    alert.mandatory &&
+      'Mandatory alert. Officials sent this to everyone in the area.\n',
+    alert.areaName && `Location: ${alert.areaName}`,
+    `Issued: ${time(alert.issuedAt)}`,
+    alert.expiresAt && `Expires: ${time(alert.expiresAt)}`,
+    alert.guidance && `\nGuidance: ${alert.guidance}`,
+    `\nMessage: ${alert.message}`,
+    missing.length > 0 && `\nThis alert is missing: ${missing.join(', ')}.`,
+    `\nSource: ${alert.source}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+}

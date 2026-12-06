@@ -4,9 +4,9 @@ import { createTransport, Transporter } from 'nodemailer';
 import type { Alert } from '../../alerts/alert';
 import type { User } from '../../users/user';
 import {
-  alertText,
   alertTitle,
   DeliveryChannel,
+  emailText,
   RecipientError,
 } from './delivery-channel';
 
@@ -55,7 +55,7 @@ export class EmailChannel implements DeliveryChannel {
         from: this.from,
         to: user.email,
         subject: alertTitle(alert),
-        text: alertText(alert),
+        text: emailText(alert),
       });
     } catch (error) {
       const { command, response } = error as {
