@@ -38,6 +38,13 @@ describe('Signup', () => {
     type('#pref-latitude', '49.69');
   }
 
+  function chooseTypes(): void {
+    Array.from(page.querySelectorAll('button'))
+      .find((b) => b.textContent?.trim() === 'Choose types')!
+      .click();
+    fixture.detectChanges();
+  }
+
   async function submit(): Promise<void> {
     page.querySelector('form')!.dispatchEvent(new Event('submit'));
     await fixture.whenStable();
@@ -75,6 +82,7 @@ describe('Signup', () => {
       .find((label) => label.textContent?.trim() === 'Severe')!
       .querySelector('input')!
       .click();
+    chooseTypes();
     page.querySelectorAll<HTMLButtonElement>('.chip')[0].click(); // wind
     fixture.detectChanges();
     await submit();
@@ -138,7 +146,18 @@ describe('Signup', () => {
     expect(page.textContent).toContain('Sign in instead');
   });
 
+  it('picks a radius preset and sums up the choice', () => {
+    Array.from(page.querySelectorAll('button'))
+      .find((b) => b.textContent?.trim() === '250 km')!
+      .click();
+    fixture.detectChanges();
+
+    expect(page.querySelector<HTMLInputElement>('#pref-radius')!.value).toBe('250');
+    expect(page.textContent).toContain('Moderate and above, all types, within 250 km');
+  });
+
   it('lets the user add a type of their own', () => {
+    chooseTypes();
     type('input[aria-label="Add another alert type"]', ' Tsunami ');
     page.querySelectorAll<HTMLButtonElement>('button.btn-secondary')[1].click();
     fixture.detectChanges();

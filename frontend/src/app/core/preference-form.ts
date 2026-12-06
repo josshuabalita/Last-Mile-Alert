@@ -46,6 +46,43 @@ export const COMMON_TYPES = [
   'weather',
 ];
 
+export const RADIUS_PRESETS_KM = [25, 50, 100, 250, 500];
+
+const TYPE_GROUPS: { name: string; types: string[] }[] = [
+  {
+    name: 'Wind and storms',
+    types: ['wind', 'rainfall', 'thunderstorm', 'tornado', 'fog', 'weather'],
+  },
+  {
+    name: 'Winter',
+    types: ['snowfall', 'blizzard', 'winterstorm', 'freezerain', 'snowsquall', 'coldwave'],
+  },
+  { name: 'Water and ground', types: ['flood', 'flashflood', 'tsunami', 'earthquake'] },
+  { name: 'Heat, fire and air', types: ['heatwave', 'heathumidity', 'wildfire', 'airquality'] },
+];
+
+/** The common types by group, with anything else the user chose under "Other". */
+export function groupTypes(chosen: string[]): { name: string; types: string[] }[] {
+  const other = chosen.filter((type) => !COMMON_TYPES.includes(type));
+  return other.length ? [...TYPE_GROUPS, { name: 'Other', types: other }] : TYPE_GROUPS;
+}
+
+/** One sentence saying what the form will send. */
+export function summarize(form: PreferenceForm): string {
+  const { longitude, latitude, radiusKm, minSeverity, alertTypes } = form.getRawValue();
+  const level = minSeverity === 'Extreme' ? 'Extreme only' : `${minSeverity} and above`;
+  const types =
+    alertTypes.length === 0
+      ? 'all types'
+      : alertTypes.length > 3
+        ? `${alertTypes.length} types`
+        : alertTypes.map((type) => TYPE_LABELS[type] ?? type).join(', ');
+  const town = TOWNS.find((t) => t.at[0] === longitude && t.at[1] === latitude)?.name;
+  const place =
+    longitude === null || latitude === null ? 'your place (not set yet)' : (town ?? 'your place');
+  return `You will get ${level}, ${types}, within ${radiusKm ?? '?'} km of ${place}.`;
+}
+
 /** Readable names for the codes that run words together. */
 export const TYPE_LABELS: Record<string, string> = {
   winterstorm: 'winter storm',

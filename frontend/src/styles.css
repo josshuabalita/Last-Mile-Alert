@@ -45,11 +45,17 @@ body {
   .chip-on {
     @apply border-blue-800 bg-blue-800 text-white hover:bg-blue-900;
   }
+  .preset {
+    @apply rounded-sm border border-slate-400 bg-white px-3 py-1 text-sm text-slate-800 hover:bg-slate-50;
+  }
+  .preset-on {
+    @apply border-blue-800 bg-blue-800 font-semibold text-white hover:bg-blue-900;
+  }
   .seg {
     @apply -ml-px block flex-1 first:ml-0;
   }
   .seg-text {
-    @apply block cursor-pointer border border-slate-400 bg-white py-2 text-center text-sm text-slate-800;
+    @apply block cursor-pointer border border-slate-400 py-2 text-center text-sm;
   }
   .tab {
     @apply border border-slate-400 bg-white px-5 py-2 text-sm text-slate-800;

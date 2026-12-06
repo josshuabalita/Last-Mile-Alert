@@ -1,14 +1,17 @@
 import { Component, input, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { MIN_SEVERITIES } from '../core/models';
+import { severityStyle } from '../core/format';
+import { MIN_SEVERITIES, MinSeverity } from '../core/models';
 import {
-  COMMON_TYPES,
   MAX_RADIUS_KM,
   MAX_TYPES,
   MIN_RADIUS_KM,
   PreferenceForm,
+  RADIUS_PRESETS_KM,
   TOWNS,
   TYPE_LABELS,
+  groupTypes,
+  summarize,
 } from '../core/preference-form';
 
 /**
@@ -30,14 +33,53 @@ export class PreferenceFields {
   protected readonly minRadius = MIN_RADIUS_KM;
   protected readonly maxRadius = MAX_RADIUS_KM;
   protected readonly maxTypes = MAX_TYPES;
+  protected readonly presets = RADIUS_PRESETS_KM;
+  protected readonly choosing = signal(false);
   protected readonly locating = signal(false);
   protected readonly locationError = signal('');
   protected readonly customType = new FormControl('', { nonNullable: true });
 
-  /** The common types, plus anything else the user has already chosen. */
-  protected typeOptions(): string[] {
-    const chosen = this.form().controls.alertTypes.value;
-    return [...COMMON_TYPES, ...chosen.filter((type) => !COMMON_TYPES.includes(type))];
+  protected typeGroups() {
+    return groupTypes(this.form().controls.alertTypes.value);
+  }
+
+  protected showTypes(): boolean {
+    return this.choosing() || this.form().controls.alertTypes.value.length > 0;
+  }
+
+  protected allTypes(): void {
+    this.choosing.set(false);
+    const control = this.form().controls.alertTypes;
+    if (control.value.length === 0) return;
+    control.setValue([]);
+    control.markAsDirty();
+  }
+
+  protected setRadius(km: number): void {
+    const control = this.form().controls.radiusKm;
+    control.setValue(km);
+    control.markAsDirty();
+  }
+
+  protected severityColour(severity: MinSeverity): string {
+    return severityStyle(severity).sign;
+  }
+
+  protected severityHelp(): string {
+    const level = this.form().controls.minSeverity.value;
+    if (level === 'Minor') return 'Everything, including minor advisories.';
+    if (level === 'Moderate') return 'Moderate, severe and extreme alerts.';
+    if (level === 'Severe') return 'Only severe and extreme alerts.';
+    return 'Only extreme alerts.';
+  }
+
+  protected summary(): string {
+    return summarize(this.form());
+  }
+
+  protected hasCoordinates(): boolean {
+    const { longitude, latitude } = this.form().controls;
+    return longitude.value !== null && latitude.value !== null;
   }
 
   protected isSelected(type: string): boolean {
