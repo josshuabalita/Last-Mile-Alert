@@ -20,6 +20,12 @@
     <span class="pill" [class]="'pill ' + style(a.severity).pill">{{ a.severity }}</span>
   </div>
 
+  @if (a.areaName) {
+    <p class="-mt-2 mb-4 text-sm text-slate-800">
+      <span class="font-semibold">Location:</span> {{ a.areaName }}
+    </p>
+  }
+
   @if (a.mandatory) {
     <p class="flag-block mb-4">
       <strong>Mandatory alert.</strong> Officials sent this to everyone in the area.

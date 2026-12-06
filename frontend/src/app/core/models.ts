@@ -27,6 +27,7 @@ export interface Alert {
   type: string;
   severity: Severity;
   area: Area;
+  areaName?: string;
   message: string;
   guidance: string;
   issuedAt: string;

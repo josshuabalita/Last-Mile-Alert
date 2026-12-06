@@ -69,19 +69,24 @@
         >
           <div class="min-w-0 flex-1">
             <p class="font-semibold text-slate-900 first-letter:uppercase">{{ alert.hazard }}</p>
+            @if (alert.areaName) {
+              <p class="line-clamp-2 text-sm text-slate-800">{{ alert.areaName }}</p>
+            }
             <p class="text-xs text-slate-600">
-              {{ alert.source }} • {{ alert.type }} • {{ formatTime(alert.issuedAt) }}
+              {{ alert.source }} • {{ formatTime(alert.issuedAt) }}
             </p>
           </div>
-          @if (alert.mandatory) {
-            <span class="pill border-red-700 text-red-800">Mandatory</span>
-          }
-          <span class="flag" [class]="'flag ' + flagStyle[flag(alert).tone]">
-            {{ flag(alert).label }}
-          </span>
-          <span class="pill" [class]="'pill ' + style(alert.severity).pill">
-            {{ alert.severity }}
-          </span>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="pill" [class]="'pill ' + style(alert.severity).pill">
+              {{ alert.severity }}
+            </span>
+            @if (alert.mandatory) {
+              <span class="pill border-red-700 text-red-800">Mandatory</span>
+            }
+            <span class="flag" [class]="'flag ' + flagStyle[flag(alert).tone]">
+              {{ flag(alert).label }}
+            </span>
+          </div>
         </a>
       </li>
     }

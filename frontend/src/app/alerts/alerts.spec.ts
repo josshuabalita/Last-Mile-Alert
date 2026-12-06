@@ -75,6 +75,15 @@ describe('AlertList', () => {
     expect(rows[0].querySelector('a')!.getAttribute('href')).toBe('/alerts/a1');
   });
 
+  it('shows where each alert is', () => {
+    const { fixture, page } = setup();
+    http
+      .expectOne('http://localhost:3000/users/u1/alerts')
+      .flush([makeAlert({ areaName: 'Jasper National Park' })]);
+    fixture.detectChanges();
+    expect(page.querySelector('li')!.textContent).toContain('Jasper National Park');
+  });
+
   it('labels mandatory alerts', () => {
     const { fixture, page } = setup();
     http
