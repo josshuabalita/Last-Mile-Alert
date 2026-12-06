@@ -1,4 +1,4 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Router } from '@angular/router';
 import { SwUpdate } from '@angular/service-worker';
@@ -24,6 +24,14 @@ const REFRESH_MS = 60_000;
 /** An older answer must be a saved copy. */
 const STALE_MS = 2 * 60_000;
 
+/** Remembers the list while the user reads an alert. */
+@Injectable({ providedIn: 'root' })
+export class ListView {
+  readonly tab = signal<Tab>('mine');
+  /** The card to scroll back to. */
+  opened = '';
+}
+
 @Component({
   selector: 'app-alert-list',
   imports: [RouterLink],
@@ -36,7 +44,8 @@ export class AlertList {
   protected readonly connection = inject(Connection);
   private readonly worker = inject(SwUpdate, { optional: true });
 
-  protected readonly tab = signal<Tab>('mine');
+  protected readonly view = inject(ListView);
+  protected readonly tab = this.view.tab;
   protected readonly alerts = signal<Alert[]>([]);
   protected readonly loading = signal(true);
   protected readonly error = signal('');
@@ -60,6 +69,14 @@ export class AlertList {
     this.loadHome();
     const timer = setInterval(() => this.load(), REFRESH_MS);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
+  }
+
+  private scrollBack(): void {
+    const id = this.view.opened;
+    if (!id) return;
+    this.view.opened = '';
+    // Waits for the cards to be drawn.
+    setTimeout(() => document.getElementById(`alert-${id}`)?.scrollIntoView?.({ block: 'center' }));
   }
 
   protected distance(alert: Alert): string {
@@ -106,6 +123,7 @@ export class AlertList {
         this.savedAt.set(Number.isNaN(date) ? null : new Date(date));
         this.stale.set(Date.now() - date > STALE_MS);
         this.loading.set(false);
+        this.scrollBack();
       },
       error: (err: unknown) => {
         if (id !== this.request) return;

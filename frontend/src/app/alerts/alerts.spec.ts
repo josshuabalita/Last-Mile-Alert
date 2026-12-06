@@ -149,6 +149,20 @@ describe('AlertList', () => {
     expect(page.querySelectorAll('.tab')[1].getAttribute('aria-pressed')).toBe('true');
   });
 
+  it('keeps the open tab after leaving the list', () => {
+    const { fixture, page } = setup();
+    http.expectOne('http://localhost:3000/users/u1/alerts').flush([]);
+    page.querySelectorAll<HTMLButtonElement>('.tab')[1].click();
+    http.expectOne('http://localhost:3000/alerts').flush([]);
+    fixture.destroy();
+
+    const again = TestBed.createComponent(AlertList);
+    again.detectChanges();
+
+    http.expectOne('http://localhost:3000/alerts').flush([]);
+    http.match('http://localhost:3000/users/u1/preference');
+  });
+
   it('ignores a slow answer from the tab the user left', () => {
     const { fixture, page } = setup();
     const mine = http.expectOne('http://localhost:3000/users/u1/alerts');

@@ -61,9 +61,10 @@
 } @else {
   <ul class="space-y-2">
     @for (alert of sorted(); track alert.id) {
-      <li>
+      <li [id]="'alert-' + alert.id">
         <a
           [routerLink]="['/alerts', alert.id]"
+          (click)="view.opened = alert.id"
           class="row"
           [class]="'row ' + style(alert.severity).edge"
         >
