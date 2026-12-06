@@ -110,7 +110,7 @@
             [attr.aria-pressed]="isSelected(type)"
             (click)="toggleType(type)"
           >
-            {{ type }}
+            {{ labels[type] ?? type }}
           </button>
         }
       </div>

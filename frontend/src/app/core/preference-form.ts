@@ -8,12 +8,37 @@ export const MAX_TYPES = 20;
 export const COMMON_TYPES = [
   'wind',
   'earthquake',
-  'flood',
-  'snowfall',
   'rainfall',
+  'snowfall',
+  'blizzard',
+  'winterstorm',
+  'freezerain',
+  'snowsquall',
+  'thunderstorm',
+  'tornado',
+  'flood',
+  'flashflood',
+  'wildfire',
+  'airquality',
+  'coldwave',
+  'heatwave',
+  'heathumidity',
+  'tsunami',
   'fog',
   'weather',
 ];
+
+/** Readable names for the codes that run words together. */
+export const TYPE_LABELS: Record<string, string> = {
+  winterstorm: 'winter storm',
+  freezerain: 'freezing rain',
+  snowsquall: 'snow squall',
+  flashflood: 'flash flood',
+  airquality: 'air quality',
+  coldwave: 'cold wave',
+  heatwave: 'heat wave',
+  heathumidity: 'heat and humidity',
+};
 
 export function createPreferenceForm(fb: NonNullableFormBuilder) {
   return fb.group({

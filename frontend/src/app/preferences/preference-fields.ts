@@ -7,6 +7,7 @@ import {
   MAX_TYPES,
   MIN_RADIUS_KM,
   PreferenceForm,
+  TYPE_LABELS,
 } from '../core/preference-form';
 
 /**
@@ -22,6 +23,7 @@ export class PreferenceFields {
   readonly form = input.required<PreferenceForm>();
 
   protected readonly severities = MIN_SEVERITIES;
+  protected readonly labels = TYPE_LABELS;
   protected readonly minRadius = MIN_RADIUS_KM;
   protected readonly maxRadius = MAX_RADIUS_KM;
   protected readonly maxTypes = MAX_TYPES;
