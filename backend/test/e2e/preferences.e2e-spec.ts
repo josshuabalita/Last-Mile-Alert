@@ -55,10 +55,14 @@ describe('Preferences (e2e)', () => {
     jest.restoreAllMocks();
   });
 
+  let users = 0;
+
   async function createUser() {
+    // Each email can only sign up once.
+    const email = `user${++users}@example.com`;
     const response = await request(app.getHttpServer())
       .post('/users')
-      .send({ email: 'user@example.com', preference })
+      .send({ email, preference })
       .expect(201);
     return (response.body as { id: string }).id;
   }

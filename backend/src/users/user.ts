@@ -17,6 +17,11 @@ export interface Contact {
   pushSubscription?: { endpoint: string; [key: string]: unknown };
 }
 
+/** The same address or number, however it was typed. */
+export function contactKey(email?: string, phone?: string): string {
+  return email ? email.toLowerCase() : (phone ?? '').replace(/\D/g, '');
+}
+
 export interface User extends Contact {
   id: string;
   preference: Preference;

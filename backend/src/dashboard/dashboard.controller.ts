@@ -1,6 +1,8 @@
 import {
   Body,
+  ConflictException,
   Controller,
+  Delete,
   Get,
   HttpCode,
   NotFoundException,
@@ -63,9 +65,22 @@ export class DashboardController {
     const preference = parsePreference(
       (body as { preference?: unknown }).preference,
     );
+    if (await this.users.findByContact(contact)) {
+      throw new ConflictException(
+        'An account already uses that email or phone number',
+      );
+    }
     const user: User = { ...contact, id: randomUUID(), preference };
     await this.users.save(user);
     return { id: user.id };
+  }
+
+  /** Removes the user, so nothing more is sent. */
+  @Delete('users/:id')
+  @HttpCode(204)
+  async deleteUser(@Param('id') id: string): Promise<void> {
+    await this.findUser(id);
+    await this.users.delete(id);
   }
 
   @Get('users/:id/preference')

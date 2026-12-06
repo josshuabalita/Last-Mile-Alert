@@ -100,6 +100,7 @@ Put them in GitHub Issues with the bug label. Writing `Fixes #12` in a commit me
 - `GET /alerts` - latest alerts
 - `GET /alerts/:id` - one alert
 - `POST /users` - new user with contact info and preferences
+- `DELETE /users/:id` - delete the account
 - `GET /users/:id/preference` - get preferences
 - `PUT /users/:id/preference` - change preferences
 - `GET /users/:id/alerts` - alerts that match the user
