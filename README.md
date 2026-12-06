@@ -21,79 +21,105 @@ npm install --prefix backend
 npm install --prefix frontend
 ```
 
-Only do the copy the first time or you'll overwrite your keys. Don't commit `.env`.
+Only do the copy the first time or you'll overwrite your keys. You don't need any keys to run it.
 
-## Keys
+## Run it
 
-You don't need these to run it. Add them to `.env` if you want the feature.
+You need two terminals.
 
-- `GEMINI_API_KEY` - checks if the alert wording is confusing
-- `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` - browser notifications (run `npx web-push generate-vapid-keys` in backend)
-- the `SMTP_` ones - email. For Gmail use `smtp.gmail.com`, port `587` and an app password with no spaces. Once set, users with an email get real emails.
-
-SMS is fake, it just shows up in the backend terminal.
-
-## Running it
-
-Backend runs on http://localhost:3000
+Terminal 1 (backend, http://localhost:3000):
 
 ```
 cd backend
 npm run start:dev
 ```
 
-Frontend runs on http://localhost:4200 (use a second terminal)
+Terminal 2 (frontend):
 
 ```
 cd frontend
 npm start
 ```
 
-Offline mode only works on a production build.
+Then open http://localhost:4200
 
-## How we work
+## Try it
 
-We work straight on `main`.
+1. Sign up with a phone number, for example `+1 403 555 0100`. Pick a town.
+2. To see more alerts, set the radius to 2000 km and severity to Minor.
+3. "My alerts" shows what matches you. "All alerts" shows everything from the feeds. Give it a minute the first time.
+4. Click an alert to see the map, the guidance and the quality report.
+5. Change your settings under Preferences and see your list change.
+6. Sign out, then sign in again with your phone number. The code shows up in the backend terminal (the SMS is fake).
+7. Delete the account at the bottom of Preferences.
 
-1. `git pull`
-2. run npm install again if packages changed
-3. make your change and add tests
-4. run the checks below
-5. make a small commit
-6. `git pull` then `git push`
-7. make sure the Actions tab on GitHub is green
+There are no passwords. Alerts depend on what is happening right now, so your list may look different from ours.
 
-## Checks before pushing
+## Run the tests
 
 Backend:
 
 ```
-npm run format
-npm run lint
-npm run typecheck
+cd backend
 npm test
 npm run test:e2e
-npm run build
 ```
 
 Frontend:
 
 ```
-npx prettier --write src
+cd frontend
 npm test
-npm run build
 ```
 
-The Redis and database tests get skipped unless you set these first (PowerShell). Use the password from your `.env`:
+You should get 153 backend unit tests, 28 end to end tests and 76 frontend tests, all passing.
+
+15 of the end to end tests need Redis and the database, and get skipped unless you set these first. Use the password from your `.env`.
+
+PowerShell:
 
 ```
 $env:REDIS_TEST_URL = "redis://localhost:6379"
 $env:DATABASE_TEST_URL = "postgresql://lastmile:change-me@localhost:5432/lastmile"
 ```
 
-## Bugs
+Mac or Linux:
 
-Put them in GitHub Issues with the bug label. Writing `Fixes #12` in a commit message closes issue 12.
+```
+export REDIS_TEST_URL=redis://localhost:6379
+export DATABASE_TEST_URL=postgresql://lastmile:change-me@localhost:5432/lastmile
+```
+
+## Try the offline mode
+
+This only works on a production build. Stop `npm start`, keep the backend running, then:
+
+```
+cd frontend
+npm run build
+npx serve -s dist/frontend/browser -l 4200
+```
+
+Open http://localhost:4200, sign in and wait about 30 seconds. Click Refresh, then turn on Offline in the browser dev tools (Network tab) and reload. Your alerts should still be there.
+
+## Try a failed channel
+
+The quickest way is the tests, from `backend`:
+
+```
+npm test -- delivery
+```
+
+To see it live, add `SIMULATE_FAILED_CHANNELS=web-push,email` to `.env`, restart the backend and sign up with both an email and a phone number. When a new alert matches you, email fails and the SMS shows up in the backend terminal. This can take a while since it needs a new alert.
+
+## Keys (optional)
+
+Add these to `.env` if you want the feature. Don't commit `.env`.
+
+- `GEMINI_API_KEY` - checks if the alert wording is confusing. Without it only the simple rules run.
+- `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` - browser notifications (run `npx web-push generate-vapid-keys` in backend)
+- the `SMTP_` ones - email alerts and email sign in codes. For Gmail use `smtp.gmail.com`, port `587` and an app password with no spaces.
+- `APP_URL` - where the map link in alert emails points. Defaults to http://localhost:4200
 
 ## API
 
@@ -101,7 +127,7 @@ Put them in GitHub Issues with the bug label. Writing `Fixes #12` in a commit me
 - `GET /alerts/:id` - one alert
 - `POST /users` - new user with contact info and preferences
 - `DELETE /users/:id` - delete the account
-- `POST /sign-in/code` - send a sign-in code to an email or phone
+- `POST /sign-in/code` - send a sign in code to an email or phone
 - `POST /sign-in` - sign in with the code
 - `GET /users/:id/preference` - get preferences
 - `PUT /users/:id/preference` - change preferences
@@ -114,7 +140,7 @@ Put them in GitHub Issues with the bug label. Writing `Fixes #12` in a commit me
 
 Users, alerts and delivery history are saved in PostgreSQL. The backend creates the tables when it starts (see `backend/src/database/schema.ts`). If you leave `DATABASE_URL` empty, everything stays in memory and is gone on restart.
 
-Existing tables are not changed on startup. After editing the schema, reset your local database (this deletes the data):
+Existing tables are not changed on startup. If the backend complains about a missing column, reset your database (this deletes the data):
 
 ```
 docker compose down
@@ -122,13 +148,18 @@ docker volume rm last-mile-alert_postgres-data
 docker compose up -d
 ```
 
-## Testing failures
+## How we work
 
-- Add `SIMULATE_FAILED_CHANNELS=web-push,email` to `.env` and restart. A user with a phone number should get the SMS instead.
-- Stop the Redis container and check that sending still works.
+We work straight on `main`: pull, make the change and its tests, run the checks, small commit, push, and make sure GitHub Actions is green.
+
+Checks for backend: `npm run format`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e`, `npm run build`.
+
+Checks for frontend: `npx prettier --write src`, `npm test`, `npm run build`.
+
+Bugs go in GitHub Issues with the bug label.
 
 ## Folders
 
 - `backend` - NestJS server
 - `frontend` - Angular web app
-- `docs` - proposal, diagrams and other documents
+- `docs` - proposal and diagrams
