@@ -65,7 +65,7 @@
           [class]="'row ' + style(alert.severity).edge"
         >
           <div class="min-w-0 flex-1">
-            <p class="font-semibold text-slate-900">{{ alert.hazard }}</p>
+            <p class="font-semibold text-slate-900 first-letter:uppercase">{{ alert.hazard }}</p>
             <p class="text-xs text-slate-600">
               {{ alert.source }} • {{ alert.type }} • {{ formatTime(alert.issuedAt) }}
             </p>
