@@ -1,5 +1,6 @@
 <h2 class="page-title">Sign up for alerts</h2>
 <p class="sub">Tell us where you are and what matters to you. We only send alerts that fit.</p>
+<p class="mb-4 text-sm">Already signed up? <a routerLink="/signin" class="underline">Sign in</a></p>
 
 @if (expired) {
   <div class="notice" role="status">
@@ -52,7 +53,12 @@
   <app-preference-fields [form]="form.controls.preference" />
 
   @if (error()) {
-    <p class="field-error" role="alert">{{ error() }}</p>
+    <p class="field-error" role="alert">
+      {{ error() }}
+      @if (taken()) {
+        <a routerLink="/signin" class="underline">Sign in instead</a>
+      }
+    </p>
   }
 
   <div class="flex flex-wrap items-center gap-3">

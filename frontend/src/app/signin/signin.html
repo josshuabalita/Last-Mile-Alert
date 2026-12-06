@@ -1,0 +1,63 @@
+<h2 class="page-title">Sign in</h2>
+<p class="sub">No password needed. We send you a one-time code.</p>
+
+<section class="card max-w-md">
+  @if (contact(); as sentTo) {
+    <form (submit)="$event.preventDefault(); signIn()" novalidate class="space-y-3">
+      <p class="text-sm text-slate-600">
+        Enter the code we sent to <strong>{{ sentTo.email ?? sentTo.phone }}</strong>. It works for
+        10 minutes.
+        @if (sentTo.phone) {
+          SMS is simulated, so the code shows in the server log.
+        }
+      </p>
+      <div>
+        <label class="label" for="signin-code">Code</label>
+        <input
+          id="signin-code"
+          class="input"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          maxlength="6"
+          [formControl]="codeInput"
+        />
+      </div>
+      @if (resent()) {
+        <p class="text-sm text-green-800" role="status">A new code was sent.</p>
+      }
+      @if (error()) {
+        <p class="field-error" role="alert">{{ error() }}</p>
+      }
+      <button class="btn" type="submit" [disabled]="busy()">Sign in</button>
+      <div class="flex flex-wrap gap-4 text-sm">
+        <button type="button" class="underline" (click)="resend()" [disabled]="busy()">
+          Send a new code
+        </button>
+        <button type="button" class="underline" (click)="startOver()">
+          Use a different email or phone
+        </button>
+      </div>
+    </form>
+  } @else {
+    <form (submit)="$event.preventDefault(); sendCode()" novalidate class="space-y-3">
+      <div>
+        <label class="label" for="signin-contact">Email or phone number</label>
+        <input
+          id="signin-contact"
+          class="input"
+          autocomplete="username"
+          placeholder="you@example.com or +1 403 555 0100"
+          [formControl]="contactInput"
+        />
+      </div>
+      @if (error()) {
+        <p class="field-error" role="alert">{{ error() }}</p>
+      }
+      <button class="btn" type="submit" [disabled]="busy()">
+        {{ busy() ? 'Sending…' : 'Send code' }}
+      </button>
+    </form>
+  }
+</section>
+
+<p class="mt-4 text-sm">New here? <a routerLink="/signup" class="underline">Sign up</a></p>

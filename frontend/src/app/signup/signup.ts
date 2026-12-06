@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import {
   AbstractControl,
@@ -6,7 +7,7 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Api } from '../core/api';
 import { errorMessage } from '../core/errors';
 import type { SignUpBody } from '../core/models';
@@ -24,7 +25,7 @@ function needsContact(group: AbstractControl): ValidationErrors | null {
 
 @Component({
   selector: 'app-signup',
-  imports: [ReactiveFormsModule, PreferenceFields],
+  imports: [ReactiveFormsModule, RouterLink, PreferenceFields],
   templateUrl: './signup.html',
 })
 export class Signup {
@@ -37,6 +38,7 @@ export class Signup {
   protected readonly submitting = signal(false);
   protected readonly submitted = signal(false);
   protected readonly error = signal('');
+  protected readonly taken = signal(false);
 
   protected readonly form = this.fb.group(
     {
@@ -54,6 +56,7 @@ export class Signup {
   protected submit(): void {
     this.submitted.set(true);
     this.error.set('');
+    this.taken.set(false);
     this.form.markAllAsTouched();
     if (this.form.invalid || this.submitting()) return;
 
@@ -73,6 +76,7 @@ export class Signup {
       },
       error: (err: unknown) => {
         this.error.set(errorMessage(err));
+        this.taken.set(err instanceof HttpErrorResponse && err.status === 409);
         this.submitting.set(false);
       },
     });

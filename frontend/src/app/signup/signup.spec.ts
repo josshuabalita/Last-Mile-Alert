@@ -122,6 +122,22 @@ describe('Signup', () => {
     expect(router.navigateByUrl).not.toHaveBeenCalled();
   });
 
+  it('offers to sign in when the email is already used', async () => {
+    type('#signup-email', 'you@example.com');
+    fillLocation();
+    await submit();
+    http
+      .expectOne('http://localhost:3000/users')
+      .flush(
+        { message: 'An account already uses that email or phone number' },
+        { status: 409, statusText: 'Conflict' },
+      );
+    fixture.detectChanges();
+
+    expect(page.textContent).toContain('An account already uses');
+    expect(page.textContent).toContain('Sign in instead');
+  });
+
   it('lets the user add a type of their own', () => {
     type('input[aria-label="Add another alert type"]', ' Tsunami ');
     page.querySelectorAll<HTMLButtonElement>('button.btn-secondary')[1].click();

@@ -60,3 +60,8 @@ export interface DeliveryAttempt {
   attemptedAt: string;
   error?: string;
 }
+
+export interface Contact {
+  email?: string;
+  phone?: string;
+}

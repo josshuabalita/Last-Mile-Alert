@@ -11,11 +11,11 @@ export function errorMessage(error: unknown): string {
   if (error.status === 0 || error.status === 504) {
     return 'Cannot reach the server. Check your connection and try again.';
   }
-  if (error.status === 400) {
+  if ([400, 401, 409, 429, 503].includes(error.status)) {
     const message: unknown = error.error?.message;
     if (Array.isArray(message)) return message.join('. ');
     if (typeof message === 'string' && message) return message;
-    return 'Some of the information is not valid.';
+    if (error.status === 400) return 'Some of the information is not valid.';
   }
   if (error.status === 404) {
     return 'That could not be found.';

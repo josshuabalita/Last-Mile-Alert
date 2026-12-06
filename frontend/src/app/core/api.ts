@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { API_BASE } from './config';
-import type { Alert, DeliveryAttempt, Preference, SignUpBody } from './models';
+import type { Alert, Contact, DeliveryAttempt, Preference, SignUpBody } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class Api {
@@ -24,6 +24,18 @@ export class Api {
 
   signUp(body: SignUpBody) {
     return this.http.post<{ id: string }>(`${this.base}/users`, body);
+  }
+
+  requestCode(contact: Contact) {
+    return this.http.post<void>(`${this.base}/sign-in/code`, contact);
+  }
+
+  signIn(contact: Contact, code: string) {
+    return this.http.post<{ id: string } & Contact>(`${this.base}/sign-in`, { ...contact, code });
+  }
+
+  deleteAccount(userId: string) {
+    return this.http.delete<void>(`${this.base}/users/${encodeURIComponent(userId)}`);
   }
 
   preference(userId: string) {
