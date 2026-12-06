@@ -73,6 +73,19 @@ describe('Preferences', () => {
     expect(page.querySelector<HTMLInputElement>('#pref-latitude')!.value).toBe('52.8737');
   });
 
+  it('forgets the user on sign out', () => {
+    const { fixture, page } = setup();
+    http.expectOne('http://localhost:3000/users/u1/preference').flush(saved);
+    fixture.detectChanges();
+    jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    Array.from(page.querySelectorAll('button'))
+      .find((b) => b.textContent?.trim() === 'Sign out')!
+      .click();
+
+    expect(TestBed.inject(Session).isSignedIn()).toBe(false);
+  });
+
   it('shows the contact details as read only text', () => {
     const { fixture, page } = setup();
     http.expectOne('http://localhost:3000/users/u1/preference').flush(saved);

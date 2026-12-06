@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { SwPush } from '@angular/service-worker';
 import { Api } from '../core/api';
 import { errorMessage, isNotFound } from '../core/errors';
 import type { Preference } from '../core/models';
@@ -18,6 +19,7 @@ export class Preferences {
   private readonly api = inject(Api);
   private readonly router = inject(Router);
   protected readonly session = inject(Session);
+  private readonly swPush = inject(SwPush);
 
   protected readonly form = createPreferenceForm(inject(NonNullableFormBuilder));
   protected readonly loading = signal(true);
@@ -78,6 +80,14 @@ export class Preferences {
     if (this.loaded) fillPreferenceForm(this.form, this.loaded);
     this.saved.set(false);
     this.error.set('');
+  }
+
+  /** Forgets the user on this device only. */
+  protected signOut(): void {
+    // Stops this browser getting the old user's notifications.
+    if (this.swPush.isEnabled) this.swPush.unsubscribe().catch(() => {});
+    this.session.clear();
+    this.router.navigate(['/signup']);
   }
 
   /** A saved user ID that returns 404 means the user must sign up again. */
