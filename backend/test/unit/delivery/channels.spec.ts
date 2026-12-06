@@ -1,6 +1,7 @@
 import type { ConfigService } from '@nestjs/config';
 import type { Alert } from '../../../src/alerts/alert';
 import { RecipientError } from '../../../src/delivery/channels/delivery-channel';
+import { emailHtml } from '../../../src/delivery/channels/email-html';
 import { EmailChannel } from '../../../src/delivery/channels/email.channel';
 import { FakeSmsChannel } from '../../../src/delivery/channels/fake-sms.channel';
 import { WebPushChannel } from '../../../src/delivery/channels/web-push.channel';
@@ -65,7 +66,12 @@ describe('delivery channels', () => {
         text: expect.stringMatching(
           /Issued: .+[\s\S]+Guidance: Leave now[\s\S]+Message: Fire near town[\s\S]+Source: Test/,
         ) as string,
+        html: expect.stringContaining('Leave now') as string,
       }),
+    );
+    // Feed text is shown, not run.
+    expect(emailHtml({ ...alert, message: '<script>' }, '')).not.toContain(
+      '<script>',
     );
   });
 
