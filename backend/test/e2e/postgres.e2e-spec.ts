@@ -84,7 +84,10 @@ const user: User = {
 
     it('saves an alert once and reads it back', async () => {
       const store = new PostgresAlertStore(database);
-      const first = alert({ expiresAt: new Date('2999-01-01T00:00:00Z') });
+      const first = alert({
+        expiresAt: new Date('2999-01-01T00:00:00Z'),
+        mandatory: true,
+      });
 
       await expect(store.addIfNew(first)).resolves.toBe(true);
       await expect(

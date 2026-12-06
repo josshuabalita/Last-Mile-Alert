@@ -26,6 +26,7 @@ interface AlertRow {
   guidance: string;
   issued_at: Date;
   expires_at: Date | null;
+  mandatory: boolean;
   missing: string[] | null;
   confusing: string[] | null;
   used_gemini: boolean | null;
@@ -40,9 +41,9 @@ export class PostgresAlertStore extends AlertStore {
     // One statement, so two feeds cannot both add it.
     const rows = await this.database.query(
       `INSERT INTO alerts (id, external_id, source, hazard, type, severity,
-         area, message, guidance, issued_at, expires_at)
+         area, message, guidance, issued_at, expires_at, mandatory)
        SELECT $1::uuid, $2::text, $3, $4, $5, $6, $7::jsonb, $8, $9,
-         $10::timestamptz, $11::timestamptz
+         $10::timestamptz, $11::timestamptz, $12::boolean
        WHERE NOT EXISTS (
          SELECT 1 FROM ignored_alert_ids WHERE external_id = $2::text
        )
@@ -60,6 +61,7 @@ export class PostgresAlertStore extends AlertStore {
         alert.guidance,
         alert.issuedAt,
         alert.expiresAt,
+        alert.mandatory ?? false,
       ],
     );
     if (rows.length === 0) return false;
@@ -159,6 +161,7 @@ function toAlert(row: AlertRow): Alert {
     issuedAt: row.issued_at,
   };
   if (row.expires_at) alert.expiresAt = row.expires_at;
+  if (row.mandatory) alert.mandatory = true;
   if (row.missing && row.confusing) {
     alert.qualityReport = {
       missing: row.missing,

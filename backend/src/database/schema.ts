@@ -33,6 +33,9 @@ CREATE TABLE IF NOT EXISTS alerts (
   removed_at timestamptz
 );
 CREATE INDEX IF NOT EXISTS alerts_issued_at ON alerts (issued_at DESC);
+-- Also updates tables made before this column.
+ALTER TABLE alerts
+  ADD COLUMN IF NOT EXISTS mandatory boolean NOT NULL DEFAULT false;
 
 CREATE TABLE IF NOT EXISTS quality_reports (
   alert_id uuid PRIMARY KEY REFERENCES alerts ON DELETE CASCADE,
