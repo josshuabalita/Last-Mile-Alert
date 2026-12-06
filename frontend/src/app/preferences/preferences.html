@@ -54,7 +54,34 @@
 <section class="card mt-8" aria-labelledby="signout-title">
   <h3 id="signout-title" class="section-title">Sign out</h3>
   <p class="mb-3 text-sm text-slate-600">
-    This device forgets you, so you can sign up again. Email and SMS alerts will still be sent.
+    This device forgets you. Email and SMS alerts will still be sent, and you can sign in again with
+    your email or phone.
   </p>
   <button type="button" class="btn-secondary" (click)="signOut()">Sign out</button>
+
+  <div class="mt-4 border-t border-slate-200 pt-3 text-sm">
+    @if (confirmingDelete()) {
+      <p class="mb-2">Delete your account? All alerts to you will stop.</p>
+      <div class="flex flex-wrap gap-3">
+        <button
+          type="button"
+          class="btn bg-red-700 hover:bg-red-800"
+          (click)="deleteAccount()"
+          [disabled]="deleting()"
+        >
+          Yes, delete
+        </button>
+        <button type="button" class="btn-secondary" (click)="confirmingDelete.set(false)">
+          Keep my account
+        </button>
+      </div>
+      @if (deleteError()) {
+        <p class="field-error" role="alert">{{ deleteError() }}</p>
+      }
+    } @else {
+      <button type="button" class="text-red-700 underline" (click)="confirmingDelete.set(true)">
+        Delete my account
+      </button>
+    }
+  </div>
 </section>

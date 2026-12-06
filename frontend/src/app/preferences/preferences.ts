@@ -26,6 +26,9 @@ export class Preferences {
   protected readonly saving = signal(false);
   protected readonly saved = signal(false);
   protected readonly error = signal('');
+  protected readonly confirmingDelete = signal(false);
+  protected readonly deleting = signal(false);
+  protected readonly deleteError = signal('');
 
   private loaded: Preference | null = null;
 
@@ -84,10 +87,28 @@ export class Preferences {
 
   /** Forgets the user on this device only. */
   protected signOut(): void {
+    this.leave('/signin');
+  }
+
+  protected deleteAccount(): void {
+    const userId = this.session.userId();
+    if (!userId || this.deleting()) return;
+    this.deleting.set(true);
+    this.deleteError.set('');
+    this.api.deleteAccount(userId).subscribe({
+      next: () => this.leave('/signup'),
+      error: (err: unknown) => {
+        this.deleteError.set(errorMessage(err));
+        this.deleting.set(false);
+      },
+    });
+  }
+
+  private leave(path: string): void {
     // Stops this browser getting the old user's notifications.
     if (this.swPush.isEnabled) this.swPush.unsubscribe().catch(() => {});
     this.session.clear();
-    this.router.navigate(['/signup']);
+    this.router.navigate([path]);
   }
 
   /** A saved user ID that returns 404 means the user must sign up again. */

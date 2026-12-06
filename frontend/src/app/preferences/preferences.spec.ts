@@ -86,6 +86,28 @@ describe('Preferences', () => {
     expect(TestBed.inject(Session).isSignedIn()).toBe(false);
   });
 
+  it('deletes the account only after a second click', () => {
+    const { fixture, page } = setup();
+    http.expectOne('http://localhost:3000/users/u1/preference').flush(saved);
+    fixture.detectChanges();
+    jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const click = (label: string) => {
+      Array.from(page.querySelectorAll('button'))
+        .find((b) => b.textContent?.trim() === label)!
+        .click();
+      fixture.detectChanges();
+    };
+
+    click('Delete my account');
+    http.expectNone('http://localhost:3000/users/u1');
+    click('Yes, delete');
+    const req = http.expectOne('http://localhost:3000/users/u1');
+    expect(req.request.method).toBe('DELETE');
+    req.flush(null);
+
+    expect(TestBed.inject(Session).isSignedIn()).toBe(false);
+  });
+
   it('shows the contact details as read only text', () => {
     const { fixture, page } = setup();
     http.expectOne('http://localhost:3000/users/u1/preference').flush(saved);
