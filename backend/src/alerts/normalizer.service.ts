@@ -108,9 +108,11 @@ export class Normalizer implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   private async checkAndSend(alerts: Alert[]): Promise<void> {
-    // The most severe alerts are checked and sent first.
+    // Mandatory alerts go first, then the most severe.
     const urgent = [...alerts].sort(
-      (a, b) => URGENCY.indexOf(a.severity) - URGENCY.indexOf(b.severity),
+      (a, b) =>
+        Number(b.mandatory ?? false) - Number(a.mandatory ?? false) ||
+        URGENCY.indexOf(a.severity) - URGENCY.indexOf(b.severity),
     );
     // Checked after saving, so a slow check does not hide alerts.
     for (const alert of urgent) {

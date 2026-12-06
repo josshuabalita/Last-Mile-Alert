@@ -46,6 +46,27 @@ describe('RelevanceFilter', () => {
     expect(filter.isRelevant({ ...nearby, ...change }, preference)).toBe(false);
   });
 
+  it('ignores type and severity for a mandatory alert', () => {
+    const alert: Alert = {
+      ...nearby,
+      type: 'amber',
+      severity: 'Minor',
+      mandatory: true,
+    };
+
+    expect(filter.isRelevant(alert, preference)).toBe(true);
+  });
+
+  it('does not send a mandatory alert to someone far away', () => {
+    const alert: Alert = {
+      ...nearby,
+      area: { type: 'Point', coordinates: [-114, 51] },
+      mandatory: true,
+    };
+
+    expect(filter.isRelevant(alert, preference)).toBe(false);
+  });
+
   it('accepts all types when none are chosen', () => {
     const alert = { ...nearby, type: 'flood' };
 

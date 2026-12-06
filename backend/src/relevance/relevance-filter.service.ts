@@ -26,14 +26,17 @@ export class RelevanceFilter {
     return users.filter((user) => this.isRelevant(alert, user.preference));
   }
 
-  /** Type, severity and location must all match. */
+  /**
+   * Type, severity and location must all match.
+   * Mandatory alerts only need the location.
+   */
   isRelevant(alert: Alert, preference: Preference): boolean {
     const { alertTypes, minSeverity, location, radiusKm } = preference;
-    return (
-      (alertTypes.length === 0 || alertTypes.includes(alert.type)) &&
-      RANK[alert.severity] >= RANK[minSeverity] &&
-      isNear(location, alert.area, radiusKm)
-    );
+    const wanted =
+      alert.mandatory ||
+      ((alertTypes.length === 0 || alertTypes.includes(alert.type)) &&
+        RANK[alert.severity] >= RANK[minSeverity]);
+    return wanted && isNear(location, alert.area, radiusKm);
   }
 }
 
