@@ -242,6 +242,17 @@ describe('AlertDetails', () => {
     expect(page.querySelector('svg path')).not.toBeNull();
   });
 
+  it('uses a saved list when the alert cannot be fetched', () => {
+    localStorage.clear();
+    const { fixture, page } = setup();
+    http
+      .expectOne('http://localhost:3000/alerts/a1')
+      .flush(null, { status: 504, statusText: 'Gateway Timeout' });
+    http.expectOne('http://localhost:3000/alerts').flush([makeAlert()]);
+    fixture.detectChanges();
+    expect(page.querySelector('h2')!.textContent).toContain('Wind warning');
+  });
+
   it('says so when the alert no longer exists', () => {
     const { fixture, page } = setup();
     http

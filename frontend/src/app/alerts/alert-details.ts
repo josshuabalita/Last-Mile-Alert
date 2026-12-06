@@ -1,10 +1,12 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { catchError, forkJoin, map, of } from 'rxjs';
 import { Api } from '../core/api';
 import { errorMessage, isNotFound } from '../core/errors';
 import { formatTime, severityStyle } from '../core/format';
 import { areaPath } from '../core/geo';
 import type { Alert } from '../core/models';
+import { Session } from '../core/session';
 
 const MAP_WIDTH = 300;
 const MAP_HEIGHT = 160;
@@ -16,6 +18,7 @@ const MAP_HEIGHT = 160;
 })
 export class AlertDetails {
   private readonly api = inject(Api);
+  private readonly session = inject(Session);
 
   readonly id = input.required<string>();
 
@@ -54,11 +57,36 @@ export class AlertDetails {
       },
       error: (err: unknown) => {
         if (id !== this.id()) return;
-        this.alert.set(null);
-        this.gone.set(isNotFound(err));
-        this.error.set(errorMessage(err));
-        this.loading.set(false);
+        if (isNotFound(err)) {
+          this.gone.set(true);
+          this.show(null, errorMessage(err));
+          return;
+        }
+        this.findSaved(id).subscribe((saved) => {
+          if (id !== this.id()) return;
+          this.show(saved, saved ? '' : errorMessage(err));
+        });
       },
     });
+  }
+
+  private show(alert: Alert | null, error: string): void {
+    this.alert.set(alert);
+    this.error.set(error);
+    this.loading.set(false);
+  }
+
+  /** The saved lists hold whole alerts, so an unopened one still shows offline. */
+  private findSaved(id: string) {
+    const userId = this.session.userId();
+    const lists = [this.api.alerts(), ...(userId ? [this.api.userAlerts(userId)] : [])];
+    return forkJoin(
+      lists.map((list) =>
+        list.pipe(
+          map((response) => response.body?.find((alert) => alert.id === id)),
+          catchError(() => of(undefined)),
+        ),
+      ),
+    ).pipe(map((found) => found.find((alert) => alert !== undefined) ?? null));
   }
 }
