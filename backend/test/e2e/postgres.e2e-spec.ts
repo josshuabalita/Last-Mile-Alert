@@ -97,6 +97,20 @@ const user: User = {
       await expect(store.findById(first.id)).resolves.toEqual(first);
     });
 
+    it('fills in a missing area name without adding again', async () => {
+      const store = new PostgresAlertStore(database);
+      const first = alert();
+      await store.addIfNew(first);
+
+      await expect(
+        store.addIfNew({ ...first, id: randomUUID(), areaName: 'Jasper' }),
+      ).resolves.toBe(false);
+
+      await expect(store.findById(first.id)).resolves.toMatchObject({
+        areaName: 'Jasper',
+      });
+    });
+
     it('adds one copy when two feeds save together', async () => {
       const store = new PostgresAlertStore(database);
       const first = alert();

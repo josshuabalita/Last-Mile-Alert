@@ -22,6 +22,7 @@ interface AlertRow {
   type: string;
   severity: Severity;
   area: Geometry;
+  area_name: string | null;
   message: string;
   guidance: string;
   issued_at: Date;
@@ -41,13 +42,16 @@ export class PostgresAlertStore extends AlertStore {
     // One statement, so two feeds cannot both add it.
     const rows = await this.database.query(
       `INSERT INTO alerts (id, external_id, source, hazard, type, severity,
-         area, message, guidance, issued_at, expires_at, mandatory)
+         area, message, guidance, issued_at, expires_at, mandatory,
+         area_name)
        SELECT $1::uuid, $2::text, $3, $4, $5, $6, $7::jsonb, $8, $9,
-         $10::timestamptz, $11::timestamptz, $12::boolean
+         $10::timestamptz, $11::timestamptz, $12::boolean, $13::text
        WHERE NOT EXISTS (
          SELECT 1 FROM ignored_alert_ids WHERE external_id = $2::text
        )
-       ON CONFLICT (external_id) DO NOTHING
+       -- Fills in the name for alerts saved without one.
+       ON CONFLICT (external_id) DO UPDATE SET area_name = EXCLUDED.area_name
+         WHERE alerts.area_name IS NULL AND EXCLUDED.area_name IS NOT NULL
        RETURNING id`,
       [
         alert.id,
@@ -62,9 +66,11 @@ export class PostgresAlertStore extends AlertStore {
         alert.issuedAt,
         alert.expiresAt,
         alert.mandatory ?? false,
+        alert.areaName,
       ],
     );
-    if (rows.length === 0) return false;
+    // An older row has its own ID.
+    if (rows[0]?.id !== alert.id) return false;
     if (alert.qualityReport) await this.update(alert);
     return true;
   }
@@ -162,6 +168,7 @@ function toAlert(row: AlertRow): Alert {
   };
   if (row.expires_at) alert.expiresAt = row.expires_at;
   if (row.mandatory) alert.mandatory = true;
+  if (row.area_name) alert.areaName = row.area_name;
   if (row.missing && row.confusing) {
     alert.qualityReport = {
       missing: row.missing,
