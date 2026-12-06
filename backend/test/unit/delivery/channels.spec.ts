@@ -79,6 +79,11 @@ describe('delivery channels', () => {
       expect.stringContaining('Severe alert: Wildfire'),
       expect.anything(),
     );
+    expect(mockPush).toHaveBeenCalledWith(
+      user.pushSubscription,
+      expect.stringContaining(`alerts/${alert.id}`),
+      expect.anything(),
+    );
   });
 
   const emailChannel = () =>

@@ -40,7 +40,19 @@ export class WebPushChannel implements DeliveryChannel {
     if (!this.keys || !user.pushSubscription) return false;
     // The shape Angular's service worker expects.
     const payload = JSON.stringify({
-      notification: { title: alertTitle(alert), body: alertText(alert) },
+      notification: {
+        title: alertTitle(alert),
+        body: alertText(alert),
+        // Clicking it opens the alert.
+        data: {
+          onActionClick: {
+            default: {
+              operation: 'navigateLastFocusedOrOpen',
+              url: `alerts/${alert.id}`,
+            },
+          },
+        },
+      },
     });
     try {
       await webPush.sendNotification(
