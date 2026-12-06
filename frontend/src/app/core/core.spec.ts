@@ -5,7 +5,7 @@ import { NonNullableFormBuilder } from '@angular/forms';
 import { Api } from './api';
 import { errorMessage, isNotFound } from './errors';
 import { formatTime, qualityFlag, severityStyle } from './format';
-import { areaPath } from './geo';
+import { areaPath, distanceKm } from './geo';
 import type { Preference } from './models';
 import { createPreferenceForm, fillPreferenceForm, toPreference } from './preference-form';
 import { Session } from './session';
@@ -78,6 +78,32 @@ describe('areaPath', () => {
     expect(areaPath({ type: 'Point', coordinates: [-112, 49] }, 300, 160)).toBeNull();
     expect(areaPath(undefined, 300, 160)).toBeNull();
     expect(areaPath({ type: 'Polygon' }, 300, 160)).toBeNull();
+  });
+});
+
+describe('distanceKm', () => {
+  const square = [
+    [
+      [-113, 49],
+      [-112, 49],
+      [-112, 50],
+      [-113, 50],
+      [-113, 49],
+    ],
+  ];
+
+  it('is zero inside an area', () => {
+    expect(distanceKm([-112.5, 49.5], { type: 'Polygon', coordinates: square })).toBe(0);
+  });
+
+  it('measures to the nearest edge of an area', () => {
+    const area = { type: 'MultiPolygon', coordinates: [square] };
+    expect(distanceKm([-112.5, 51], area)).toBeCloseTo(111.2, 0);
+  });
+
+  it('returns null when there is no place', () => {
+    expect(distanceKm([0, 0], { type: 'Polygon' })).toBeNull();
+    expect(distanceKm([0, 0], { type: 'GeometryCollection', geometries: [] })).toBeNull();
   });
 });
 

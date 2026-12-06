@@ -11,6 +11,7 @@ export interface Point {
 export interface Area {
   type: string;
   coordinates?: unknown;
+  geometries?: Area[];
 }
 
 export interface QualityReport {
