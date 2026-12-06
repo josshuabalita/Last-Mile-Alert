@@ -44,6 +44,18 @@ export const COMMON_TYPES = [
   'tsunami',
   'fog',
   'weather',
+  'amber',
+  'silver',
+  'missingper',
+  'dangerperson',
+  'civilemerg',
+  'animaldang',
+  'hazmat',
+  'chemical',
+  'drinkingwate',
+  '911service',
+  'naturalgas',
+  'electric',
 ];
 
 export const RADIUS_PRESETS_KM = [25, 50, 100, 250, 500];
@@ -59,6 +71,23 @@ const TYPE_GROUPS: { name: string; types: string[] }[] = [
   },
   { name: 'Water and ground', types: ['flood', 'flashflood', 'tsunami', 'earthquake'] },
   { name: 'Heat, fire and air', types: ['heatwave', 'heathumidity', 'wildfire', 'airquality'] },
+  {
+    name: 'Public safety',
+    types: [
+      'amber',
+      'silver',
+      'missingper',
+      'dangerperson',
+      'civilemerg',
+      'animaldang',
+      'hazmat',
+      'chemical',
+      'drinkingwate',
+      '911service',
+      'naturalgas',
+      'electric',
+    ],
+  },
 ];
 
 /** The common types by group, with anything else the user chose under "Other". */
@@ -93,6 +122,18 @@ export const TYPE_LABELS: Record<string, string> = {
   coldwave: 'cold wave',
   heatwave: 'heat wave',
   heathumidity: 'heat and humidity',
+  amber: 'AMBER alert',
+  silver: 'silver alert',
+  missingper: 'missing person',
+  dangerperson: 'dangerous person',
+  civilemerg: 'civil emergency',
+  animaldang: 'dangerous animal',
+  hazmat: 'hazardous materials',
+  chemical: 'chemical hazard',
+  drinkingwate: 'drinking water',
+  '911service': '911 service',
+  naturalgas: 'natural gas',
+  electric: 'power outage',
 };
 
 export function createPreferenceForm(fb: NonNullableFormBuilder) {
