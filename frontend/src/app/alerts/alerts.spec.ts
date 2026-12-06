@@ -115,6 +115,29 @@ describe('AlertList', () => {
     expect(row).toContain('111 km away');
   });
 
+  it('filters by search words and type', () => {
+    const { fixture, page } = setup();
+    http
+      .expectOne('http://localhost:3000/users/u1/alerts')
+      .flush([
+        makeAlert({ areaName: 'Jasper' }),
+        makeAlert({ id: 'a2', type: 'fog', areaName: 'Calgary' }),
+      ]);
+    fixture.detectChanges();
+
+    const box = page.querySelector<HTMLInputElement>('input[type="search"]')!;
+    box.value = 'jasper';
+    box.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(page.querySelectorAll('li')).toHaveLength(1);
+
+    const pick = page.querySelector('select')!;
+    pick.value = 'fog';
+    pick.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(page.textContent).toContain('No alerts match your search');
+  });
+
   it('shows where each alert is', () => {
     const { fixture, page } = setup();
     http

@@ -16,6 +16,7 @@ import {
 } from '../core/format';
 import { distanceKm } from '../core/geo';
 import type { Alert, Point } from '../core/models';
+import { TYPE_LABELS } from '../core/preference-form';
 import { Session } from '../core/session';
 
 type Tab = 'mine' | 'all';
@@ -28,6 +29,8 @@ const STALE_MS = 2 * 60_000;
 @Injectable({ providedIn: 'root' })
 export class ListView {
   readonly tab = signal<Tab>('mine');
+  readonly search = signal('');
+  readonly type = signal('');
   /** The card to scroll back to. */
   opened = '';
 }
@@ -52,7 +55,23 @@ export class AlertList {
   protected readonly savedAt = signal<Date | null>(null);
   protected readonly stale = signal(false);
 
-  protected readonly sorted = computed(() => urgentFirst(this.alerts()));
+  protected readonly shown = computed(() => {
+    const words = this.view.search().trim().toLowerCase();
+    const type = this.view.type();
+    return urgentFirst(this.alerts()).filter(
+      (alert) =>
+        (!type || alert.type === type) &&
+        `${alertTitle(alert)} ${this.label(alert.type)} ${alert.areaName ?? ''}`
+          .toLowerCase()
+          .includes(words),
+    );
+  });
+  /** The types in this list, plus the chosen one. */
+  protected readonly types = computed(() => {
+    const found = new Set(this.alerts().map((alert) => alert.type));
+    if (this.view.type()) found.add(this.view.type());
+    return [...found].sort();
+  });
   private readonly home = signal<Point | null>(null);
 
   protected readonly formatTime = formatTime;
@@ -69,6 +88,15 @@ export class AlertList {
     this.loadHome();
     const timer = setInterval(() => this.load(), REFRESH_MS);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
+  }
+
+  protected label(type: string): string {
+    return TYPE_LABELS[type] ?? type;
+  }
+
+  protected clearFilter(): void {
+    this.view.search.set('');
+    this.view.type.set('');
   }
 
   private scrollBack(): void {
@@ -99,6 +127,7 @@ export class AlertList {
   protected select(tab: Tab): void {
     if (this.tab() === tab) return;
     this.tab.set(tab);
+    this.clearFilter();
     this.alerts.set([]);
     this.error.set('');
     this.savedAt.set(null);
