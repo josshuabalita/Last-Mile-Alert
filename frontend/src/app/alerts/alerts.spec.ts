@@ -46,6 +46,12 @@ describe('AlertList', () => {
     http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(AlertList);
     fixture.detectChanges();
+    http.expectOne('http://localhost:3000/users/u1/preference').flush({
+      location: { type: 'Point', coordinates: [-112, 49] },
+      radiusKm: 100,
+      minSeverity: 'Minor',
+      alertTypes: [],
+    });
     return { fixture, page: fixture.nativeElement as HTMLElement };
   }
 
@@ -73,6 +79,40 @@ describe('AlertList', () => {
     expect(rows[1].textContent).toContain('Missing guidance');
     expect(rows[2].textContent).toContain('Quality check pending');
     expect(rows[0].querySelector('a')!.getAttribute('href')).toBe('/alerts/a1');
+  });
+
+  it('puts mandatory and severe alerts first', () => {
+    const { fixture, page } = setup();
+    http
+      .expectOne('http://localhost:3000/users/u1/alerts')
+      .flush([
+        makeAlert({ id: 'minor', hazard: 'Fog', severity: 'Minor' }),
+        makeAlert({ id: 'severe', hazard: 'Blizzard', severity: 'Severe' }),
+        makeAlert({ id: 'must', hazard: 'Amber', severity: 'Minor', mandatory: true }),
+      ]);
+    fixture.detectChanges();
+
+    const links = Array.from(page.querySelectorAll('li a'), (a) => a.getAttribute('href'));
+    expect(links).toEqual(['/alerts/must', '/alerts/severe', '/alerts/minor']);
+  });
+
+  it('shows the magnitude, end time and distance', () => {
+    const { fixture, page } = setup();
+    http.expectOne('http://localhost:3000/users/u1/alerts').flush([
+      makeAlert({
+        hazard: 'Earthquake',
+        type: 'earthquake',
+        message: 'M 2.3 - near town',
+        expiresAt: '2026-12-01T13:35:07.000Z',
+        area: { type: 'Point', coordinates: [-112, 50] },
+      }),
+    ]);
+    fixture.detectChanges();
+
+    const row = page.querySelector('li')!.textContent;
+    expect(row).toContain('Earthquake M 2.3');
+    expect(row).toContain('Ends');
+    expect(row).toContain('111 km away');
   });
 
   it('shows where each alert is', () => {

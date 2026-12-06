@@ -1,7 +1,7 @@
-<div class="flex flex-wrap items-end justify-between gap-3">
+<div class="mb-3 flex flex-wrap items-end justify-between gap-3 sm:mb-0">
   <div>
     <h2 class="page-title">Latest alerts</h2>
-    <p class="sub">Newest first.</p>
+    <p class="sub">Mandatory and severe alerts first, then newest.</p>
   </div>
   <button type="button" class="btn-secondary" (click)="load()" [disabled]="loading()">
     {{ loading() ? 'Loading…' : 'Refresh' }}
@@ -60,7 +60,7 @@
   </p>
 } @else {
   <ul class="space-y-2">
-    @for (alert of alerts(); track alert.id) {
+    @for (alert of sorted(); track alert.id) {
       <li>
         <a
           [routerLink]="['/alerts', alert.id]"
@@ -68,12 +68,18 @@
           [class]="'row ' + style(alert.severity).edge"
         >
           <div class="min-w-0 flex-1">
-            <p class="font-semibold text-slate-900 first-letter:uppercase">{{ alert.hazard }}</p>
+            <p class="font-semibold text-slate-900 first-letter:uppercase">{{ title(alert) }}</p>
             @if (alert.areaName) {
               <p class="line-clamp-2 text-sm text-slate-800">{{ alert.areaName }}</p>
             }
             <p class="text-xs text-slate-600">
-              {{ alert.source }} • {{ formatTime(alert.issuedAt) }}
+              {{ alert.source }} • {{ shortTime(alert.issuedAt) }}
+              @if (alert.expiresAt) {
+                • Ends {{ shortTime(alert.expiresAt) }}
+              }
+              @if (distance(alert); as away) {
+                • {{ away }}
+              }
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
@@ -84,6 +90,9 @@
               <span class="pill border-red-700 text-red-800">Mandatory</span>
             }
             <span class="flag" [class]="'flag ' + flagStyle[flag(alert).tone]">
+              @if (flag(alert).tone === 'warn') {
+                <span aria-hidden="true">⚠</span>
+              }
               {{ flag(alert).label }}
             </span>
           </div>

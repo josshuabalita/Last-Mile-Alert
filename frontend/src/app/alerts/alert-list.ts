@@ -1,12 +1,21 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Router } from '@angular/router';
 import { SwUpdate } from '@angular/service-worker';
 import { Api } from '../core/api';
 import { Connection } from '../core/connection';
 import { errorMessage, isNotFound } from '../core/errors';
-import { FLAG_STYLE, formatTime, qualityFlag, severityStyle } from '../core/format';
-import type { Alert } from '../core/models';
+import {
+  FLAG_STYLE,
+  alertTitle,
+  formatTime,
+  qualityFlag,
+  shortTime,
+  severityStyle,
+  urgentFirst,
+} from '../core/format';
+import { distanceKm } from '../core/geo';
+import type { Alert, Point } from '../core/models';
 import { Session } from '../core/session';
 
 type Tab = 'mine' | 'all';
@@ -34,7 +43,12 @@ export class AlertList {
   protected readonly savedAt = signal<Date | null>(null);
   protected readonly stale = signal(false);
 
+  protected readonly sorted = computed(() => urgentFirst(this.alerts()));
+  private readonly home = signal<Point | null>(null);
+
   protected readonly formatTime = formatTime;
+  protected readonly title = alertTitle;
+  protected readonly shortTime = shortTime;
   protected readonly flag = qualityFlag;
   protected readonly flagStyle = FLAG_STYLE;
   protected readonly style = severityStyle;
@@ -43,8 +57,26 @@ export class AlertList {
 
   constructor() {
     this.load();
+    this.loadHome();
     const timer = setInterval(() => this.load(), REFRESH_MS);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
+  }
+
+  protected distance(alert: Alert): string {
+    const home = this.home();
+    const km = home ? distanceKm(home.coordinates, alert.area) : null;
+    if (km === null) return '';
+    return km < 1 ? 'In your area' : `${Math.round(km)} km away`;
+  }
+
+  /** Only used to show distances, so a failure is ignored. */
+  private loadHome(): void {
+    const userId = this.session.userId();
+    if (!userId) return;
+    this.api.preference(userId).subscribe({
+      next: (preference) => this.home.set(preference.location),
+      error: () => {},
+    });
   }
 
   protected select(tab: Tab): void {
