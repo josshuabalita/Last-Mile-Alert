@@ -4,10 +4,13 @@ import type { Geometry, Point, Polygon, Position } from 'geojson';
 import type { Severity } from '../../alerts/alert';
 import type { RawAlert } from '../source-adapter';
 
-const LISTS = ['info', 'area', 'polygon', 'circle', 'eventCode'];
+const LISTS = ['info', 'area', 'polygon', 'circle', 'eventCode', 'parameter'];
 const SEVERITIES: Severity[] = ['Extreme', 'Severe', 'Moderate', 'Minor'];
 /** Sides of the polygon that stands in for a circle. */
 const CIRCLE_STEPS = 64;
+/** Broadcast and wireless "immediate" flags, spelled as the feeds do. */
+const MANDATORY =
+  /^layer:SOREM:[\d.]+:(Broadcast_Immediately|WirelessImmediate)$/i;
 
 const parser = new XMLParser({
   removeNSPrefix: true,
@@ -26,6 +29,7 @@ interface CapInfo {
   responseType?: string | string[];
   severity?: Severity;
   eventCode?: { valueName?: string; value?: string }[];
+  parameter?: { valueName?: string; value?: string }[];
   expires?: string;
   senderName?: string;
   headline?: string;
@@ -85,9 +89,16 @@ export function parseCap(
     guidance: info?.instruction ?? '',
     issuedAt: cap.sent,
     expiresAt: info?.expires,
+    mandatory: active.some(isMandatory) || undefined,
     replaces: referencedIds(cap.references),
     cancelled: msgType === 'Cancel' || active.length === 0,
   };
+}
+
+function isMandatory(info: CapInfo): boolean {
+  return (info.parameter ?? []).some(
+    (p) => MANDATORY.test(p.valueName ?? '') && /^yes$/i.test(p.value ?? ''),
+  );
 }
 
 /** The standard Canadian event code, such as "wildfire". */

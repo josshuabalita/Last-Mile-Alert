@@ -13,6 +13,7 @@ export interface RawAlert {
   guidance: string;
   issuedAt: string | number;
   expiresAt?: string;
+  mandatory?: boolean;
   /** IDs of older alerts that this one replaces. */
   replaces?: string[];
   /** True if the alert has ended. */

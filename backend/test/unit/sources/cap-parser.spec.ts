@@ -55,6 +55,17 @@ describe('parseCap', () => {
     expect(read(change)?.cancelled).toBe(true);
   });
 
+  it.each([
+    ['layer:SOREM:1.0:Broadcast_Immediately', 'Yes', true],
+    ['layer:SOREM:2.0:WirelessImmediate', 'yes', true],
+    ['layer:SOREM:1.0:Broadcast_Immediately', 'No', undefined],
+  ])('reads %s = %s', (name, value, mandatory) => {
+    const flag = `<parameter><valueName>${name}</valueName><value>${value}</value></parameter>`;
+    const xml = capXml().replace('<senderName>', `${flag}<senderName>`);
+
+    expect(parseCap(xml, 'Feed')?.mandatory).toBe(mandatory);
+  });
+
   it('names the type after the event when the code is "other"', () => {
     const xml = capXml().replace('<value>wildFire<', '<value>other<');
 

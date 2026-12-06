@@ -16,5 +16,7 @@ export interface Alert {
   guidance: string;
   issuedAt: Date;
   expiresAt?: Date;
+  /** Officials flagged it for everyone in the area. */
+  mandatory?: boolean;
   qualityReport?: QualityReport;
 }
