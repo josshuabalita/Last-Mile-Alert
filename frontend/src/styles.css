@@ -3,12 +3,12 @@
 @import 'tailwindcss';
 
 body {
-    background-color: #f4f7fb;
-    color: #14213d;
+  background-color: #f4f7fb;
+  color: #14213d;
 }
 
 @layer components {
-      .page-title {
+  .page-title {
     @apply mb-1 text-2xl font-semibold text-slate-900;
   }
   .sub {

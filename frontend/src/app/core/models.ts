@@ -1,4 +1,3 @@
-
 export type Severity = 'Extreme' | 'Severe' | 'Moderate' | 'Minor' | 'Unknown';
 export type MinSeverity = Exclude<Severity, 'Unknown'>;
 
