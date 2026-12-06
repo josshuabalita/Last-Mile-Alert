@@ -42,28 +42,71 @@
 </div>
 
 @if (alerts().length) {
-  <div class="mb-3 flex flex-wrap gap-2">
-    <input
-      #box
-      type="search"
-      class="input flex-1 basis-56"
-      aria-label="Search alerts"
-      placeholder="Search by place or hazard"
-      [value]="view.search()"
-      (input)="view.search.set(box.value)"
-    />
+  <input
+    #box
+    type="search"
+    class="input mb-2"
+    aria-label="Search alerts"
+    placeholder="Search by place or hazard"
+    [value]="view.search()"
+    (input)="view.search.set(box.value)"
+  />
+  <div class="mb-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
     <select
-      #pick
-      class="input !w-auto first-letter:uppercase"
-      aria-label="Alert type"
-      (change)="view.type.set(pick.value)"
+      #levelList
+      class="input"
+      aria-label="Warning level"
+      (change)="view.level.set(+levelList.value)"
     >
+      <option value="0" [selected]="!view.level()">Any level</option>
+      @for (option of levels; track option.value) {
+        <option [value]="option.value" [selected]="view.level() === option.value">
+          {{ option.label }}
+        </option>
+      }
+    </select>
+    <select #pick class="input" aria-label="Alert type" (change)="view.type.set(pick.value)">
       <option value="" [selected]="!view.type()">All types</option>
       @for (type of types(); track type) {
         <option [value]="type" [selected]="view.type() === type">{{ label(type) }}</option>
       }
     </select>
+    <select
+      #distanceList
+      class="input disabled:opacity-60"
+      aria-label="Distance from you"
+      [disabled]="!home()"
+      (change)="view.within.set(+distanceList.value)"
+    >
+      <option value="0" [selected]="!view.within()">Any distance</option>
+      @for (option of distances; track option.value) {
+        <option [value]="option.value" [selected]="view.within() === option.value">
+          {{ option.label }}
+        </option>
+      }
+    </select>
+    <select
+      #sourceList
+      class="input"
+      aria-label="Source"
+      (change)="view.source.set(sourceList.value)"
+    >
+      <option value="" [selected]="!view.source()">All sources</option>
+      @for (source of sources(); track source) {
+        <option [value]="source" [selected]="view.source() === source">{{ source }}</option>
+      }
+    </select>
   </div>
+  <p class="mb-3 text-xs text-slate-600" role="status">
+    @if (filtering()) {
+      Showing {{ shown().length }} of {{ alerts().length }} ·
+      <button type="button" class="text-blue-800 underline" (click)="clearFilter()">
+        Clear filters
+      </button>
+    } @else {
+      {{ alerts().length }} alerts
+    }
+  </p>
 }
 
 @if (error()) {
@@ -84,10 +127,7 @@
     }
   </p>
 } @else if (alerts().length && !shown().length) {
-  <p class="card text-slate-700">
-    No alerts match your search.
-    <button type="button" class="text-blue-800 underline" (click)="clearFilter()">Clear</button>
-  </p>
+  <p class="card text-slate-700">No alerts match these filters.</p>
 } @else {
   <ul class="space-y-2">
     @for (alert of shown(); track alert.id) {

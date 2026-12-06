@@ -131,11 +131,39 @@ describe('AlertList', () => {
     fixture.detectChanges();
     expect(page.querySelectorAll('li')).toHaveLength(1);
 
-    const pick = page.querySelector('select')!;
+    const pick = page.querySelector<HTMLSelectElement>('select[aria-label="Alert type"]')!;
     pick.value = 'fog';
     pick.dispatchEvent(new Event('change'));
     fixture.detectChanges();
-    expect(page.textContent).toContain('No alerts match your search');
+    expect(page.textContent).toContain('No alerts match these filters');
+  });
+
+  it('filters by level and distance but keeps mandatory alerts', () => {
+    const { fixture, page } = setup();
+    // The user is at -112, 49.
+    const far = { type: 'Point', coordinates: [-112, 55] };
+    http
+      .expectOne('http://localhost:3000/users/u1/alerts')
+      .flush([
+        makeAlert({ id: 'near', severity: 'Severe' }),
+        makeAlert({ id: 'far', severity: 'Severe', area: far }),
+        makeAlert({ id: 'minor', severity: 'Minor' }),
+        makeAlert({ id: 'must', severity: 'Minor', mandatory: true }),
+      ]);
+    fixture.detectChanges();
+    const choose = (label: string, value: string) => {
+      const list = page.querySelector<HTMLSelectElement>(`select[aria-label="${label}"]`)!;
+      list.value = value;
+      list.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    };
+    const shown = () => Array.from(page.querySelectorAll('li'), (li) => li.id);
+
+    choose('Warning level', '3');
+    expect(shown()).toEqual(['alert-must', 'alert-near', 'alert-far']);
+    choose('Distance from you', '50');
+    expect(shown()).toEqual(['alert-must', 'alert-near']);
+    expect(page.textContent).toContain('Showing 2 of 4');
   });
 
   it('shows where each alert is', () => {

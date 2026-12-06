@@ -10,8 +10,8 @@ import {
   alertTitle,
   formatTime,
   qualityFlag,
-  shortTime,
   severityStyle,
+  shortTime,
   urgentFirst,
 } from '../core/format';
 import { distanceKm } from '../core/geo';
@@ -25,6 +25,19 @@ type Tab = 'mine' | 'all';
 const REFRESH_MS = 60_000;
 /** An older answer must be a saved copy. */
 const STALE_MS = 2 * 60_000;
+/** The value is the lowest level shown, as on the card's meter. */
+const LEVELS = [
+  { value: 2, label: 'Moderate and up' },
+  { value: 3, label: 'Severe and up' },
+  { value: 4, label: 'Extreme only' },
+];
+/** In kilometres. 1 means inside the area. */
+const DISTANCES = [
+  { value: 1, label: 'In my area' },
+  { value: 50, label: 'Within 50 km' },
+  { value: 200, label: 'Within 200 km' },
+  { value: 500, label: 'Within 500 km' },
+];
 
 /** Remembers the list while the user reads an alert. */
 @Injectable({ providedIn: 'root' })
@@ -32,6 +45,9 @@ export class ListView {
   readonly tab = signal<Tab>('mine');
   readonly search = signal('');
   readonly type = signal('');
+  readonly source = signal('');
+  readonly level = signal(0);
+  readonly within = signal(0);
   /** The card to scroll back to. */
   opened = '';
 }
@@ -59,13 +75,32 @@ export class AlertList {
   protected readonly shown = computed(() => {
     const words = this.view.search().trim().toLowerCase();
     const type = this.view.type();
-    return urgentFirst(this.alerts()).filter(
-      (alert) =>
-        (!type || alert.type === type) &&
-        `${alertTitle(alert)} ${this.label(alert.type)} ${alert.areaName ?? ''}`
-          .toLowerCase()
-          .includes(words),
-    );
+    const source = this.view.source();
+    const level = this.view.level();
+    const within = this.view.within();
+    return urgentFirst(this.alerts()).filter((alert) => {
+      // Like preferences, type and level never hide a mandatory alert.
+      const wanted =
+        alert.mandatory ||
+        ((!type || alert.type === type) && severityStyle(alert.severity).level >= level);
+      const km = this.km(alert);
+      const near = !within || (km !== null && km <= within);
+      const text = `${alertTitle(alert)} ${this.label(alert.type)} ${alert.areaName ?? ''}`;
+      return (
+        wanted && near && (!source || alert.source === source) && text.toLowerCase().includes(words)
+      );
+    });
+  });
+  protected readonly filtering = computed(
+    () =>
+      !!(this.view.search() || this.view.type() || this.view.source()) ||
+      this.view.level() > 0 ||
+      this.view.within() > 0,
+  );
+  protected readonly sources = computed(() => {
+    const found = new Set(this.alerts().map((alert) => alert.source));
+    if (this.view.source()) found.add(this.view.source());
+    return [...found].sort();
   });
   /** The types in this list, plus the chosen one. */
   protected readonly types = computed(() => {
@@ -73,7 +108,9 @@ export class AlertList {
     if (this.view.type()) found.add(this.view.type());
     return [...found].sort();
   });
-  private readonly home = signal<Point | null>(null);
+  protected readonly home = signal<Point | null>(null);
+  protected readonly levels = LEVELS;
+  protected readonly distances = DISTANCES;
 
   protected readonly formatTime = formatTime;
   protected readonly title = alertTitle;
@@ -97,6 +134,14 @@ export class AlertList {
   protected clearFilter(): void {
     this.view.search.set('');
     this.view.type.set('');
+    this.view.source.set('');
+    this.view.level.set(0);
+    this.view.within.set(0);
+  }
+
+  private km(alert: Alert): number | null {
+    const home = this.home();
+    return home ? distanceKm(home.coordinates, alert.area) : null;
   }
 
   private scrollBack(): void {
@@ -108,8 +153,7 @@ export class AlertList {
   }
 
   protected distance(alert: Alert): string {
-    const home = this.home();
-    const km = home ? distanceKm(home.coordinates, alert.area) : null;
+    const km = this.km(alert);
     if (km === null) return '';
     return km < 1 ? 'In your area' : `${Math.round(km)} km away`;
   }
