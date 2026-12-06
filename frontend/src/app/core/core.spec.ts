@@ -6,6 +6,7 @@ import { Api } from './api';
 import { errorMessage, isNotFound } from './errors';
 import { alertTitle, formatTime, qualityFlag, severityStyle, shortTime } from './format';
 import { distanceKm } from './geo';
+import { hazardIcon } from './hazard-icon';
 import type { Preference } from './models';
 import { createPreferenceForm, fillPreferenceForm, toPreference } from './preference-form';
 import { Session } from './session';
@@ -63,6 +64,13 @@ describe('card text', () => {
     const message = 'special weather statement in effect\nFreezing rain possible.';
     expect(alertTitle({ ...alert, message })).toBe('special weather statement');
     expect(alertTitle({ ...alert, message: 'Freezing rain possible.' })).toBe('weather');
+  });
+});
+
+describe('hazardIcon', () => {
+  it('does not read "ice" inside "service" as ice', () => {
+    expect(hazardIcon('911service')).toBe(hazardIcon('unknown'));
+    expect(hazardIcon('drinkingwate')).toBe(hazardIcon('flood'));
   });
 });
 

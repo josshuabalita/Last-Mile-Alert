@@ -2,8 +2,8 @@
 const ICONS: [RegExp, string][] = [
   [/earthquake|landslide|avalanche/, 'M2 12h4l2-6 4 13 3-10 2 3h5'],
   [/fire/, 'M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 3-6 1 1 2 2 2 3 1-2 1-5 1-8z'],
-  [/flood|surge|tsunami|water/, 'M2 9q2.5-3 5 0t5 0 5 0 5 0M2 16q2.5-3 5 0t5 0 5 0 5 0'],
-  [/snow|blizzard|freez|winter|ice|frost/, 'M12 3v18M4 7.5l16 9M20 7.5l-16 9'],
+  [/flood|surge|tsunami|wate/, 'M2 9q2.5-3 5 0t5 0 5 0 5 0M2 16q2.5-3 5 0t5 0 5 0 5 0'],
+  [/snow|blizzard|freez|winter|^ice|spclice|frost/, 'M12 3v18M4 7.5l16 9M20 7.5l-16 9'],
   [
     /rain|thunder/,
     'M7 14a4 4 0 0 1 0-8 6 6 0 0 1 11 2 3 3 0 0 1 0 6zM8 17l-1 3M13 17l-1 3M18 17l-1 3',
