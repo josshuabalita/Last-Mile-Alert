@@ -12,6 +12,8 @@ export interface Alert {
   type: string;
   severity: Severity;
   area: Geometry;
+  /** The area in words, such as a town or county. */
+  areaName?: string;
   message: string;
   guidance: string;
   issuedAt: Date;

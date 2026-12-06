@@ -9,6 +9,7 @@ export interface RawAlert {
   type: string;
   severity: Severity;
   area: Geometry;
+  areaName?: string;
   message: string;
   guidance: string;
   issuedAt: string | number;

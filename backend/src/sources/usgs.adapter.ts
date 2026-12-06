@@ -14,6 +14,7 @@ interface UsgsFeature {
     time?: number;
     type?: string;
     title?: string | null;
+    place?: string | null;
   };
   geometry?: { coordinates?: number[] } | null;
 }
@@ -62,6 +63,7 @@ export class UsgsAdapter implements SourceAdapter {
         type: 'earthquake',
         severity: severityFor(properties.mag),
         area: { type: 'Point', coordinates: [longitude, latitude] },
+        areaName: properties.place ?? undefined,
         message: properties.title ?? 'Earthquake reported',
         guidance: '', // USGS gives no guidance
         issuedAt: properties.time,

@@ -19,6 +19,7 @@ const parser = new XMLParser({
 });
 
 interface CapArea {
+  areaDesc?: string;
   polygon?: string[];
   circle?: string[];
 }
@@ -85,6 +86,7 @@ export function parseCap(
       ? (info.severity as Severity)
       : 'Unknown',
     area: toGeometry(active.flatMap((i) => i.area ?? [])),
+    areaName: areaName(active.flatMap((i) => i.area ?? [])),
     message: [info?.headline, info?.description].filter(Boolean).join('\n'),
     guidance: info?.instruction ?? '',
     issuedAt: cap.sent,
@@ -93,6 +95,11 @@ export function parseCap(
     replaces: referencedIds(cap.references),
     cancelled: msgType === 'Cancel' || active.length === 0,
   };
+}
+
+function areaName(areas: CapArea[]): string | undefined {
+  const names = areas.map((area) => area.areaDesc?.trim()).filter(Boolean);
+  return [...new Set(names)].join(', ') || undefined;
 }
 
 function isMandatory(info: CapInfo): boolean {

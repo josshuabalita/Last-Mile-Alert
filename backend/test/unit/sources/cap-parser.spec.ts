@@ -30,6 +30,7 @@ describe('parseCap', () => {
           ],
         ],
       },
+      areaName: 'Town',
       message: 'Wildfire near town\nSmoke & flames west of town.',
       guidance: 'Leave now.',
       issuedAt: '2026-11-30T12:00:00-00:00',

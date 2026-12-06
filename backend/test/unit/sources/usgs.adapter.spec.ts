@@ -8,6 +8,7 @@ const quake = {
     time: 1796008061480,
     type: 'earthquake',
     title: 'M 7.4 - 295 km ESE of Attu Station, Alaska',
+    place: '295 km ESE of Attu Station, Alaska',
   },
   geometry: { type: 'Point', coordinates: [177.1494, 51.7693, 10] },
 };
@@ -34,6 +35,7 @@ describe('UsgsAdapter', () => {
         type: 'earthquake',
         severity: 'Extreme',
         area: { type: 'Point', coordinates: [177.1494, 51.7693] },
+        areaName: '295 km ESE of Attu Station, Alaska',
         message: 'M 7.4 - 295 km ESE of Attu Station, Alaska',
         guidance: '',
         issuedAt: 1796008061480,
