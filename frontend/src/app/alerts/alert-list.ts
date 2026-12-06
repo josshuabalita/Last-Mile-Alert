@@ -1,6 +1,7 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Router } from '@angular/router';
+import { SwUpdate } from '@angular/service-worker';
 import { Api } from '../core/api';
 import { Connection } from '../core/connection';
 import { errorMessage, isNotFound } from '../core/errors';
@@ -11,6 +12,8 @@ import { Session } from '../core/session';
 type Tab = 'mine' | 'all';
 
 const REFRESH_MS = 60_000;
+/** An older answer must be a saved copy. */
+const STALE_MS = 2 * 60_000;
 
 @Component({
   selector: 'app-alert-list',
@@ -22,12 +25,14 @@ export class AlertList {
   private readonly session = inject(Session);
   private readonly router = inject(Router);
   protected readonly connection = inject(Connection);
+  private readonly worker = inject(SwUpdate, { optional: true });
 
   protected readonly tab = signal<Tab>('mine');
   protected readonly alerts = signal<Alert[]>([]);
   protected readonly loading = signal(true);
   protected readonly error = signal('');
   protected readonly savedAt = signal<Date | null>(null);
+  protected readonly stale = signal(false);
 
   protected readonly formatTime = formatTime;
   protected readonly flag = qualityFlag;
@@ -46,6 +51,9 @@ export class AlertList {
     if (this.tab() === tab) return;
     this.tab.set(tab);
     this.alerts.set([]);
+    this.error.set('');
+    this.savedAt.set(null);
+    this.stale.set(false);
     this.load();
   }
 
@@ -57,11 +65,14 @@ export class AlertList {
 
     this.loading.set(true);
     source.subscribe({
-      next: (alerts) => {
+      next: (response) => {
         if (id !== this.request) return;
-        this.alerts.set(alerts);
+        this.alerts.set(response.body ?? []);
         this.error.set('');
-        this.savedAt.set(new Date());
+        // The server's time, which stays with a saved copy.
+        const date = Date.parse(response.headers.get('Date') ?? '');
+        this.savedAt.set(Number.isNaN(date) ? null : new Date(date));
+        this.stale.set(Date.now() - date > STALE_MS);
         this.loading.set(false);
       },
       error: (err: unknown) => {
@@ -71,9 +82,21 @@ export class AlertList {
           this.router.navigate(['/signup'], { queryParams: { expired: 1 } });
           return;
         }
-        this.error.set(errorMessage(err));
+        this.error.set(
+          this.connection.online() || this.alerts().length > 0
+            ? errorMessage(err)
+            : 'You are offline and these alerts are not saved on this device yet.',
+        );
         this.loading.set(false);
       },
     });
+    this.saveOtherTab(userId);
+  }
+
+  /** Loads the hidden tab too, so the service worker has it offline. */
+  private saveOtherTab(userId: string | null): void {
+    if (!this.worker?.isEnabled || !this.connection.online() || !userId) return;
+    const other = this.tab() === 'mine' ? this.api.alerts() : this.api.userAlerts(userId);
+    other.subscribe({ error: () => {} });
   }
 }

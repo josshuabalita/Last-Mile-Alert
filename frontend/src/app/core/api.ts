@@ -9,7 +9,7 @@ export class Api {
   private readonly base = API_BASE;
 
   alerts() {
-    return this.http.get<Alert[]>(`${this.base}/alerts`);
+    return this.http.get<Alert[]>(`${this.base}/alerts`, { observe: 'response' });
   }
 
   alert(id: string) {
@@ -17,7 +17,9 @@ export class Api {
   }
 
   userAlerts(userId: string) {
-    return this.http.get<Alert[]>(`${this.base}/users/${encodeURIComponent(userId)}/alerts`);
+    return this.http.get<Alert[]>(`${this.base}/users/${encodeURIComponent(userId)}/alerts`, {
+      observe: 'response',
+    });
   }
 
   signUp(body: SignUpBody) {

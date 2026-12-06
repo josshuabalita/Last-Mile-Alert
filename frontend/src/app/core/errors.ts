@@ -8,7 +8,7 @@ export function errorMessage(error: unknown): string {
   if (!(error instanceof HttpErrorResponse)) {
     return 'Something went wrong. Please try again.';
   }
-  if (error.status === 0) {
+  if (error.status === 0 || error.status === 504) {
     return 'Cannot reach the server. Check your connection and try again.';
   }
   if (error.status === 400) {

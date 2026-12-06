@@ -8,11 +8,14 @@
   </button>
 </div>
 
-@if (!connection.online()) {
+@if (!connection.online() || stale()) {
   <div class="notice" role="status">
-    <strong>You are offline.</strong> Showing alerts saved on this device.
-    @if (savedAt()) {
-      Last updated {{ formatTime(savedAt()!.toISOString()) }}.
+    <strong>{{ connection.online() ? 'Cannot reach the server.' : 'You are offline.' }}</strong>
+    @if (alerts().length) {
+      Showing alerts saved on this device.
+      @if (savedAt()) {
+        Last updated {{ formatTime(savedAt()!.toISOString()) }}.
+      }
     }
   </div>
 }

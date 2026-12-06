@@ -4,6 +4,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { Connection } from '../core/connection';
+import { formatTime } from '../core/format';
 import type { Alert } from '../core/models';
 import { Session } from '../core/session';
 import { AlertDetails } from './alert-details';
@@ -112,6 +113,25 @@ describe('AlertList', () => {
     fixture.detectChanges();
     expect(page.textContent).toContain('You are offline');
     expect(page.querySelectorAll('li')).toHaveLength(1);
+  });
+
+  it('shows when a saved copy was fetched', () => {
+    const { fixture, page } = setup(false);
+    http
+      .expectOne('http://localhost:3000/users/u1/alerts')
+      .flush([makeAlert()], { headers: { Date: 'Mon, 30 Nov 2026 18:00:00 GMT' } });
+    fixture.detectChanges();
+    const saved = formatTime('2026-11-30T18:00:00.000Z');
+    expect(page.querySelector('.notice')!.textContent).toContain(`Last updated ${saved}`);
+  });
+
+  it('says when a tab was never saved for offline use', () => {
+    const { fixture, page } = setup(false);
+    http
+      .expectOne('http://localhost:3000/users/u1/alerts')
+      .flush(null, { status: 504, statusText: 'Gateway Timeout' });
+    fixture.detectChanges();
+    expect(page.querySelector('[role="alert"]')!.textContent).toContain('not saved on this device');
   });
 
   it('shows a try again message when the backend fails', () => {
