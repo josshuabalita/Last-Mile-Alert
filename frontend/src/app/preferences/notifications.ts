@@ -11,6 +11,7 @@ type State = 'off' | 'working' | 'on' | 'unavailable' | 'denied' | 'not-set-up' 
 @Component({
   selector: 'app-notifications',
   templateUrl: './notifications.html',
+  host: { class: 'block' },
 })
 export class Notifications {
   private readonly api = inject(Api);

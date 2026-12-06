@@ -18,6 +18,7 @@ import {
   selector: 'app-preference-fields',
   imports: [ReactiveFormsModule],
   templateUrl: './preference-fields.html',
+  host: { class: 'block' },
 })
 export class PreferenceFields {
   readonly form = input.required<PreferenceForm>();
