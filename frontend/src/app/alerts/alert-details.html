@@ -20,6 +20,12 @@
     <span class="pill" [class]="'pill ' + style(a.severity).pill">{{ a.severity }}</span>
   </div>
 
+  @if (a.mandatory) {
+    <p class="flag-block mb-4">
+      <strong>Mandatory alert.</strong> Officials sent this to everyone in the area.
+    </p>
+  }
+
   <div class="grid gap-4 md:grid-cols-[3fr_2fr]">
     <div class="space-y-4">
       <section class="card" aria-labelledby="message-title">

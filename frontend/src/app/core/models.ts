@@ -31,6 +31,7 @@ export interface Alert {
   guidance: string;
   issuedAt: string;
   expiresAt?: string;
+  mandatory?: boolean;
   qualityReport?: QualityReport;
 }
 

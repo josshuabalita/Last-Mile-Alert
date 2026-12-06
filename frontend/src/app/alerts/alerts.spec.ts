@@ -75,6 +75,18 @@ describe('AlertList', () => {
     expect(rows[0].querySelector('a')!.getAttribute('href')).toBe('/alerts/a1');
   });
 
+  it('labels mandatory alerts', () => {
+    const { fixture, page } = setup();
+    http
+      .expectOne('http://localhost:3000/users/u1/alerts')
+      .flush([makeAlert({ mandatory: true }), makeAlert({ id: 'a2' })]);
+    fixture.detectChanges();
+
+    const rows = page.querySelectorAll('li');
+    expect(rows[0].textContent).toContain('Mandatory');
+    expect(rows[1].textContent).not.toContain('Mandatory');
+  });
+
   it('loads every alert from the All alerts tab', () => {
     const { fixture, page } = setup();
     http.expectOne('http://localhost:3000/users/u1/alerts').flush([]);
