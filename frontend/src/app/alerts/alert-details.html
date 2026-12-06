@@ -15,13 +15,17 @@
     <button type="button" class="underline" (click)="load()">Try again</button>
   </div>
 } @else if (alert(); as a) {
-  <div class="mb-4 flex flex-wrap items-center gap-3">
-    <h2 class="page-title !mb-0 first-letter:uppercase">{{ title(a) }}</h2>
-    <span class="pill" [class]="'pill ' + style(a.severity).pill">{{ a.severity }}</span>
+  <div class="mb-4 flex items-stretch gap-4">
+    <app-alert-level
+      class="w-22 shrink-0 rounded-sm py-3"
+      [severity]="a.severity"
+      [type]="a.type"
+    />
+    <h2 class="page-title !mb-0 self-center first-letter:uppercase">{{ title(a) }}</h2>
   </div>
 
   @if (a.areaName) {
-    <div class="-mt-2 mb-4 text-sm text-slate-800">
+    <div class="mb-4 text-sm text-slate-800">
       <p [class.line-clamp-2]="!allAreas()">
         <span class="font-semibold">Location:</span> {{ a.areaName }}
       </p>

@@ -3,10 +3,11 @@ import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, map, of } from 'rxjs';
 import { Api } from '../core/api';
 import { errorMessage, isNotFound } from '../core/errors';
-import { alertTitle, formatTime, severityStyle } from '../core/format';
+import { alertTitle, formatTime } from '../core/format';
 import { distanceKm } from '../core/geo';
 import type { Alert, Point } from '../core/models';
 import { Session } from '../core/session';
+import { AlertLevel } from './alert-level';
 import { AlertMap } from './alert-map';
 
 /** Longer lists of areas start folded. */
@@ -14,7 +15,7 @@ const LONG_AREA = 120;
 
 @Component({
   selector: 'app-alert-details',
-  imports: [RouterLink, AlertMap],
+  imports: [RouterLink, AlertMap, AlertLevel],
   templateUrl: './alert-details.html',
 })
 export class AlertDetails {
@@ -30,7 +31,6 @@ export class AlertDetails {
 
   protected readonly formatTime = formatTime;
   protected readonly title = alertTitle;
-  protected readonly style = severityStyle;
   protected readonly longArea = LONG_AREA;
   protected readonly allAreas = signal(false);
   protected readonly home = signal<Point | null>(null);

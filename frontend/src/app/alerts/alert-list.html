@@ -92,40 +92,48 @@
   <ul class="space-y-2">
     @for (alert of shown(); track alert.id) {
       <li [id]="'alert-' + alert.id">
-        <a
-          [routerLink]="['/alerts', alert.id]"
-          (click)="view.opened = alert.id"
-          class="row"
-          [class]="'row ' + style(alert.severity).edge"
-        >
-          <div class="min-w-0 flex-1">
-            <p class="font-semibold text-slate-900 first-letter:uppercase">{{ title(alert) }}</p>
-            @if (alert.areaName) {
-              <p class="line-clamp-2 text-sm text-slate-800">{{ alert.areaName }}</p>
-            }
-            <p class="text-xs text-slate-600">
-              {{ alert.source }} • {{ shortTime(alert.issuedAt) }}
-              @if (alert.expiresAt) {
-                • Ends {{ shortTime(alert.expiresAt) }}
-              }
-              @if (distance(alert); as away) {
-                • {{ away }}
-              }
-            </p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="pill" [class]="'pill ' + style(alert.severity).pill">
-              {{ alert.severity }}
-            </span>
-            @if (alert.mandatory) {
-              <span class="pill border-red-700 text-red-800">Mandatory</span>
-            }
-            <span class="flag" [class]="'flag ' + flagStyle[flag(alert).tone]">
-              @if (flag(alert).tone === 'warn') {
-                <span aria-hidden="true">⚠</span>
-              }
-              {{ flag(alert).label }}
-            </span>
+        <a [routerLink]="['/alerts', alert.id]" (click)="view.opened = alert.id" class="alert-card">
+          @if (alert.mandatory) {
+            <p class="banner">Mandatory · sent to everyone in the area</p>
+          }
+          <div class="flex">
+            <app-alert-level
+              class="w-22 shrink-0"
+              [severity]="alert.severity"
+              [type]="alert.type"
+            />
+            <div class="flex min-w-0 flex-1 flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center">
+              <div class="min-w-0 flex-1">
+                <p class="text-base leading-snug font-bold text-slate-950 first-letter:uppercase">
+                  {{ title(alert) }}
+                </p>
+                @if (alert.areaName) {
+                  <p class="line-clamp-2 text-sm text-slate-800">{{ alert.areaName }}</p>
+                }
+                <p class="mt-1 text-xs text-slate-500">
+                  {{ alert.source }} · {{ shortTime(alert.issuedAt) }}
+                  @if (alert.expiresAt) {
+                    · Ends: {{ shortTime(alert.expiresAt) }}
+                  }
+                </p>
+              </div>
+              <div class="shrink-0 sm:text-right">
+                @if (distance(alert); as away) {
+                  <p
+                    class="text-sm font-bold tabular-nums"
+                    [class]="away === 'In your area' ? 'text-red-700' : 'text-slate-900'"
+                  >
+                    {{ away }}
+                  </p>
+                }
+                <p class="text-xs" [class]="flagStyle[flag(alert).tone]">
+                  @if (flag(alert).tone === 'warn') {
+                    <span aria-hidden="true">⚠</span>
+                  }
+                  {{ flag(alert).label }}
+                </p>
+              </div>
+            </div>
           </div>
         </a>
       </li>

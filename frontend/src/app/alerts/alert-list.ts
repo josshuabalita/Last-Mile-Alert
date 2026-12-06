@@ -18,6 +18,7 @@ import { distanceKm } from '../core/geo';
 import type { Alert, Point } from '../core/models';
 import { TYPE_LABELS } from '../core/preference-form';
 import { Session } from '../core/session';
+import { AlertLevel } from './alert-level';
 
 type Tab = 'mine' | 'all';
 
@@ -37,7 +38,7 @@ export class ListView {
 
 @Component({
   selector: 'app-alert-list',
-  imports: [RouterLink],
+  imports: [RouterLink, AlertLevel],
   templateUrl: './alert-list.html',
 })
 export class AlertList {
@@ -79,7 +80,6 @@ export class AlertList {
   protected readonly shortTime = shortTime;
   protected readonly flag = qualityFlag;
   protected readonly flagStyle = FLAG_STYLE;
-  protected readonly style = severityStyle;
 
   private request = 0;
 

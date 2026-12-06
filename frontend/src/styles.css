@@ -57,14 +57,11 @@ body {
   .tab-on {
     @apply border-blue-800 bg-blue-800 font-semibold text-white;
   }
-  .row {
-    @apply flex flex-col items-start gap-2 rounded-lg sm:flex-row sm:items-center sm:gap-3 border border-l-8 border-slate-200 bg-white px-4 py-3 hover:bg-slate-50;
+  .alert-card {
+    @apply block overflow-hidden rounded-sm border border-slate-300 bg-white hover:border-slate-900;
   }
-  .pill {
-    @apply rounded-full border px-2.5 py-0.5 text-xs font-bold whitespace-nowrap;
-  }
-  .flag {
-    @apply rounded border px-2 py-0.5 text-xs whitespace-nowrap;
+  .banner {
+    @apply bg-slate-900 px-3 py-1 text-xs font-bold tracking-wide text-white uppercase;
   }
   .flag-block {
     @apply rounded-md border border-amber-400 bg-amber-50 px-3 py-2 text-sm text-amber-900;

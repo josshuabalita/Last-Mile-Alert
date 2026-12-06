@@ -39,15 +39,12 @@ export function urgentFirst(alerts: Alert[]): Alert[] {
   return [...alerts].sort((a, b) => rank(a) - rank(b));
 }
 
-export const SEVERITY_STYLE: Record<Severity, { edge: string; pill: string }> = {
-  Extreme: { edge: 'border-l-red-700', pill: 'bg-red-700 text-white border-red-700' },
-  Severe: { edge: 'border-l-orange-600', pill: 'bg-orange-100 text-orange-900 border-orange-600' },
-  Moderate: {
-    edge: 'border-l-yellow-500',
-    pill: 'bg-yellow-100 text-yellow-900 border-yellow-600',
-  },
-  Minor: { edge: 'border-l-blue-400', pill: 'bg-blue-50 text-blue-900 border-blue-400' },
-  Unknown: { edge: 'border-l-slate-400', pill: 'bg-slate-100 text-slate-700 border-slate-400' },
+export const SEVERITY_STYLE: Record<Severity, { sign: string; level: number }> = {
+  Extreme: { sign: 'bg-red-700 text-white', level: 4 },
+  Severe: { sign: 'bg-orange-500 text-slate-950', level: 3 },
+  Moderate: { sign: 'bg-yellow-300 text-slate-950', level: 2 },
+  Minor: { sign: 'bg-slate-200 text-slate-800', level: 1 },
+  Unknown: { sign: 'bg-slate-100 text-slate-600', level: 0 },
 };
 
 export function severityStyle(severity: Severity) {
@@ -60,9 +57,9 @@ export interface QualityFlag {
 }
 
 export const FLAG_STYLE: Record<QualityFlag['tone'], string> = {
-  ok: 'border-transparent text-slate-500',
-  warn: 'border-transparent text-slate-700',
-  pending: 'border-transparent text-slate-500',
+  ok: 'text-slate-500',
+  warn: 'text-slate-700',
+  pending: 'text-slate-500',
 };
 
 export function qualityFlag(alert: Pick<Alert, 'qualityReport'>): QualityFlag {
