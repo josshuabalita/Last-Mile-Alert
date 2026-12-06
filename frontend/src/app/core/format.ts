@@ -8,6 +8,37 @@ export function formatTime(value: string | undefined): string {
   return Number.isNaN(date.getTime()) ? '' : formatter.format(date);
 }
 
+const clock = new Intl.DateTimeFormat('en-CA', { timeStyle: 'short' });
+const monthDay = new Intl.DateTimeFormat('en-CA', { month: 'short', day: 'numeric' });
+
+/** "Today 1:21 p.m." for nearby days, otherwise "Dec 3, 1:21 p.m.". */
+export function shortTime(value: string, now = new Date()): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((day(date) - day(now)) / 86_400_000);
+  const names: Record<number, string> = { [-1]: 'Yesterday', 0: 'Today', 1: 'Tomorrow' };
+  const name = names[days] ?? `${monthDay.format(date)},`;
+  return `${name} ${clock.format(date)}`;
+}
+
+/** Earthquake messages start with the magnitude, like "M 2.3 - ...". */
+export function alertTitle(alert: Pick<Alert, 'hazard' | 'type' | 'message'>): string {
+  if (alert.type === 'weather') {
+    const headline = /^(.{1,80}?)[\s-]+in effect\s*$/i.exec(alert.message.split('\n')[0]);
+    if (headline) return headline[1];
+  }
+  const magnitude = alert.type === 'earthquake' && /^M ?(-?\d+(\.\d+)?)/.exec(alert.message);
+  return magnitude ? `${alert.hazard} M ${magnitude[1]}` : alert.hazard;
+}
+
+/** Mandatory first, then extreme and severe. The rest keep their order. */
+export function urgentFirst(alerts: Alert[]): Alert[] {
+  const rank = (a: Alert) =>
+    a.mandatory ? 0 : a.severity === 'Extreme' ? 1 : a.severity === 'Severe' ? 2 : 3;
+  return [...alerts].sort((a, b) => rank(a) - rank(b));
+}
+
 export const SEVERITY_STYLE: Record<Severity, { edge: string; pill: string }> = {
   Extreme: { edge: 'border-l-red-700', pill: 'bg-red-700 text-white border-red-700' },
   Severe: { edge: 'border-l-orange-600', pill: 'bg-orange-100 text-orange-900 border-orange-600' },
@@ -29,9 +60,9 @@ export interface QualityFlag {
 }
 
 export const FLAG_STYLE: Record<QualityFlag['tone'], string> = {
-  ok: 'bg-green-50 text-green-800 border-green-300',
-  warn: 'bg-amber-50 text-amber-900 border-amber-400',
-  pending: 'bg-slate-100 text-slate-600 border-slate-300',
+  ok: 'border-transparent text-slate-500',
+  warn: 'border-transparent text-slate-700',
+  pending: 'border-transparent text-slate-500',
 };
 
 export function qualityFlag(alert: Pick<Alert, 'qualityReport'>): QualityFlag {

@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { NonNullableFormBuilder } from '@angular/forms';
 import { Api } from './api';
 import { errorMessage, isNotFound } from './errors';
-import { formatTime, qualityFlag, severityStyle } from './format';
+import { alertTitle, formatTime, qualityFlag, severityStyle, shortTime } from './format';
 import { areaPath, distanceKm } from './geo';
 import type { Preference } from './models';
 import { createPreferenceForm, fillPreferenceForm, toPreference } from './preference-form';
@@ -78,6 +78,22 @@ describe('areaPath', () => {
     expect(areaPath({ type: 'Point', coordinates: [-112, 49] }, 300, 160)).toBeNull();
     expect(areaPath(undefined, 300, 160)).toBeNull();
     expect(areaPath({ type: 'Polygon' }, 300, 160)).toBeNull();
+  });
+});
+
+describe('card text', () => {
+  it('names nearby days', () => {
+    const now = new Date(2026, 11, 6, 12);
+    expect(shortTime(new Date(2026, 11, 6, 13).toISOString(), now)).toContain('Today');
+    expect(shortTime(new Date(2026, 11, 7, 1).toISOString(), now)).toContain('Tomorrow');
+    expect(shortTime(new Date(2026, 11, 3, 1).toISOString(), now)).toContain('Dec 3');
+  });
+
+  it('titles a weather alert from its headline', () => {
+    const alert = { hazard: 'weather', type: 'weather' };
+    const message = 'special weather statement in effect\nFreezing rain possible.';
+    expect(alertTitle({ ...alert, message })).toBe('special weather statement');
+    expect(alertTitle({ ...alert, message: 'Freezing rain possible.' })).toBe('weather');
   });
 });
 
