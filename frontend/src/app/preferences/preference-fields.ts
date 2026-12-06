@@ -7,6 +7,7 @@ import {
   MAX_TYPES,
   MIN_RADIUS_KM,
   PreferenceForm,
+  TOWNS,
   TYPE_LABELS,
 } from '../core/preference-form';
 
@@ -25,6 +26,7 @@ export class PreferenceFields {
 
   protected readonly severities = MIN_SEVERITIES;
   protected readonly labels = TYPE_LABELS;
+  protected readonly towns = TOWNS;
   protected readonly minRadius = MIN_RADIUS_KM;
   protected readonly maxRadius = MAX_RADIUS_KM;
   protected readonly maxTypes = MAX_TYPES;
@@ -62,6 +64,22 @@ export class PreferenceFields {
   protected showError(name: 'longitude' | 'latitude' | 'radiusKm'): boolean {
     const control = this.form().controls[name];
     return control.invalid && (control.touched || control.dirty);
+  }
+
+  /** The town matching the coordinates, if any. */
+  protected town(): string {
+    const { longitude, latitude } = this.form().controls;
+    const match = TOWNS.find((t) => t.at[0] === longitude.value && t.at[1] === latitude.value);
+    return match?.name ?? '';
+  }
+
+  protected chooseTown(name: string): void {
+    const town = TOWNS.find((t) => t.name === name);
+    if (!town) return;
+    const form = this.form();
+    form.controls.longitude.setValue(town.at[0]);
+    form.controls.latitude.setValue(town.at[1]);
+    form.markAsDirty();
   }
 
   protected useMyLocation(): void {

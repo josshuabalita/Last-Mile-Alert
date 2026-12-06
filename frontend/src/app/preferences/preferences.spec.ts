@@ -60,6 +60,19 @@ describe('Preferences', () => {
     expect(chosen).toEqual(['wind', 'earthquake']);
   });
 
+  it('fills the coordinates from a town', () => {
+    const { fixture, page } = setup();
+    http.expectOne('http://localhost:3000/users/u1/preference').flush(saved);
+    fixture.detectChanges();
+
+    const town = page.querySelector<HTMLSelectElement>('#pref-town')!;
+    town.value = 'Jasper';
+    town.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    expect(page.querySelector<HTMLInputElement>('#pref-latitude')!.value).toBe('52.8737');
+  });
+
   it('shows the contact details as read only text', () => {
     const { fixture, page } = setup();
     http.expectOne('http://localhost:3000/users/u1/preference').flush(saved);

@@ -2,6 +2,14 @@
   <section class="card" aria-labelledby="where-title">
     <h3 id="where-title" class="section-title">Where you are</h3>
 
+    <label class="label" for="pref-town">Town</label>
+    <select #townList id="pref-town" class="input mb-3" (change)="chooseTown(townList.value)">
+      <option value="" [selected]="!town()">Choose a town</option>
+      @for (t of towns; track t.name) {
+        <option [value]="t.name" [selected]="town() === t.name">{{ t.name }}</option>
+      }
+    </select>
+
     <div class="mb-3">
       <button type="button" class="btn-secondary" (click)="useMyLocation()" [disabled]="locating()">
         {{ locating() ? 'Finding you…' : 'Use my location' }}
@@ -9,7 +17,7 @@
       @if (locationError()) {
         <p class="field-error" role="alert">{{ locationError() }}</p>
       }
-      <p class="hint mt-2">Or type your coordinates below.</p>
+      <p class="hint mt-2">Not listed? Use your location or type your coordinates.</p>
     </div>
 
     <div class="grid grid-cols-2 gap-3">
