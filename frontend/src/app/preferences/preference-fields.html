@@ -2,6 +2,16 @@
   <section class="card" aria-labelledby="where-title">
     <h3 id="where-title" class="section-title">Where you are</h3>
 
+    <div class="mb-3">
+      <button type="button" class="btn-secondary" (click)="useMyLocation()" [disabled]="locating()">
+        {{ locating() ? 'Finding you…' : 'Use my location' }}
+      </button>
+      @if (locationError()) {
+        <p class="field-error" role="alert">{{ locationError() }}</p>
+      }
+      <p class="hint mt-2">Or type your coordinates below.</p>
+    </div>
+
     <div class="grid grid-cols-2 gap-3">
       <div>
         <label class="label" for="pref-longitude">Longitude</label>
@@ -33,14 +43,6 @@
           <p class="field-error">Enter a latitude from -90 to 90.</p>
         }
       </div>
-    </div>
-    <div class="mt-3">
-      <button type="button" class="btn-secondary" (click)="useMyLocation()" [disabled]="locating()">
-        {{ locating() ? 'Finding you…' : 'Use my location' }}
-      </button>
-      @if (locationError()) {
-        <p class="field-error" role="alert">{{ locationError() }}</p>
-      }
     </div>
 
     <div class="mt-5">
