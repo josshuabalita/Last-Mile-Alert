@@ -43,6 +43,11 @@ export class EmailChannel implements DeliveryChannel {
     return Boolean(user.email);
   }
 
+  /** A message that is not an alert, such as a sign-in code. */
+  async sendText(to: string, subject: string, text: string): Promise<void> {
+    await this.transport?.sendMail({ from: this.from, to, subject, text });
+  }
+
   async send(alert: Alert, user: User): Promise<boolean> {
     if (!this.transport) return false;
     try {

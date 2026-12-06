@@ -17,6 +17,11 @@ export class FakeSmsChannel implements DeliveryChannel {
     return Boolean(user.phone);
   }
 
+  /** A message that is not an alert, such as a sign-in code. */
+  async sendText(phone: string, text: string): Promise<void> {
+    this.logger.log(`SMS to ***${phone.slice(-4)}: ${text}`);
+  }
+
   async send(alert: Alert, user: User): Promise<boolean> {
     // Only the last digits are logged.
     this.logger.log(

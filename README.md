@@ -101,6 +101,8 @@ Put them in GitHub Issues with the bug label. Writing `Fixes #12` in a commit me
 - `GET /alerts/:id` - one alert
 - `POST /users` - new user with contact info and preferences
 - `DELETE /users/:id` - delete the account
+- `POST /sign-in/code` - send a sign-in code to an email or phone
+- `POST /sign-in` - sign in with the code
 - `GET /users/:id/preference` - get preferences
 - `PUT /users/:id/preference` - change preferences
 - `GET /users/:id/alerts` - alerts that match the user

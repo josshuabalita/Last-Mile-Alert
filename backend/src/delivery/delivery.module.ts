@@ -53,6 +53,6 @@ import { InMemoryDeliveryQueue } from './queue/in-memory-delivery-queue';
     },
     DeliveryService,
   ],
-  exports: [DeliveryService, DeliveryLog],
+  exports: [DeliveryService, DeliveryLog, EmailChannel, FakeSmsChannel],
 })
 export class DeliveryModule {}
